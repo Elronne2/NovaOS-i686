@@ -375,6 +375,30 @@ const server = http.createServer(async (req, res) => {
       spawn(bin, args, { detached: true, stdio: 'ignore', env: process.env }).unref();
       return send(res, 200, { ok: true });
     }
+    if (p === '/api/store/info') {
+      const { execFileSync } = require('child_process');
+      const has = c => { try { execFileSync(process.platform === 'win32' ? 'where' : 'which', [c], { stdio: 'ignore' }); return true; } catch { return false; } };
+      return send(res, 200, { platform: process.platform, backend: process.platform === 'win32' ? (has('winget') ? 'winget' : null) : (process.arch !== 'x64' && has('apt-get')) ? 'apt' : (has('flatpak') ? 'flatpak' : null), arch: process.arch, demo: DEMO });
+    }
+    if (p === '/api/store/install' && req.method === 'POST') {
+      if (DEMO) return send(res, 403, { error: 'Désactivé en mode démo' });
+      const b = await readBody(req); const id = String(b.id || '');
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,120}$/.test(id)) return send(res, 400, { error: 'identifiant invalide' });
+      const { execFile } = require('child_process');
+      const [cmd, args] = process.platform === 'win32'
+        ? ['winget', ['install', '--id', id, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements']]
+        : (process.arch !== 'x64') ? ['sudo', ['-n', '/usr/bin/apt-get', 'install', '-y', id]]
+        : ['flatpak', ['install', '--user', '-y', '--noninteractive', 'flathub', id]];
+      return execFile(cmd, args, { timeout: 30 * 60 * 1000, maxBuffer: 1e7 }, (err, out, errOut) =>
+        send(res, err ? 500 : 200, err ? { error: (errOut || err.message).toString().slice(-400) } : { ok: true }));
+    }
+    if (p === '/api/store/launch' && req.method === 'POST') {
+      if (DEMO) return send(res, 403, { error: 'Désactivé en mode démo' });
+      const b = await readBody(req); const id = String(b.id || '');
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,120}$/.test(id) || process.platform === 'win32') return send(res, 400, { error: 'lancement indisponible' });
+      require('child_process').spawn('flatpak', ['run', id], { detached: true, stdio: 'ignore' }).unref();
+      return send(res, 200, { ok: true });
+    }
     if (p === '/api/assistant' && req.method === 'POST') {
       const b = await readBody(req);
       return send(res, 200, await assistant(Array.isArray(b.history) ? b.history : [{ role: 'user', text: String(b.text || '') }]));
