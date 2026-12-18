@@ -28,7 +28,7 @@ function demoAnswer(q) {
   const s = q.toLowerCase(); const actions = [];
   const apps = { terminal: 'terminal', fichier: 'files', note: 'notes', réglage: 'settings', calcul: 'calc', proxmox: 'proxmox', serveur: 'servers', ssh: 'ssh', réseau: 'nettools', moniteur: 'monitor', navigateur: 'browser' };
   for (const [k, id] of Object.entries(apps)) if (s.includes('ouvr') && s.includes(k)) { actions.push({ type: 'open', app: id }); return { reply: `J'ouvre ${APPS[id].name}.`, actions }; }
-  if (s.includes('vm') || s.includes('proxmox')) { const r = DEMO_PVE.guests.filter(g => g.status === 'running'); return { reply: `Sur lune (démo), ${r.length} invités sur ${DEMO_PVE.guests.length} tournent : ${r.map(g => g.name).join(', ')}. ${DEMO_PVE.guests.filter(g => g.status !== 'running').map(g => g.name).join(', ')} est arrêté.`, actions: [{ type: 'open', app: 'proxmox' }] }; }
+  if (s.includes('vm') || s.includes('proxmox')) { const r = DEMO_PVE.guests.filter(g => g.status === 'running'); return { reply: `Sur pve-01 (démo), ${r.length} invités sur ${DEMO_PVE.guests.length} tournent : ${r.map(g => g.name).join(', ')}. ${DEMO_PVE.guests.filter(g => g.status !== 'running').map(g => g.name).join(', ')} est arrêté.`, actions: [{ type: 'open', app: 'proxmox' }] }; }
   if (s.includes('ram') || s.includes('mémoire') || s.includes('cpu')) return { reply: 'Dans la maquette je n\'ai pas accès à la machine. Une fois novad lancé, je lis le CPU et la RAM en direct.', actions: [{ type: 'open', app: 'monitor' }] };
   return { reply: 'Je fonctionne en mode démo. Pour des réponses réelles, lance NovaOS avec novad puis ajoute ta clé Gemini dans Réglages › Assistant Nova.', actions: [] };
 }

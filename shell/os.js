@@ -32,7 +32,7 @@ async function detectBackend() {
 }
 
 /* ---------- préférences ---------- */
-const prefs = Object.assign({ wallpaper: 'wp-nebula', accent: '#7c5cff', light: false, autohideDock: false, user: 'PrivaHost' }, store.get('prefs', {}));
+const prefs = Object.assign({ wallpaper: 'wp-nebula', accent: '#7c5cff', light: false, autohideDock: false, user: 'Utilisateur' }, store.get('prefs', {}));
 function applyPrefs() {
   $('#wallpaper').className = prefs.wallpaper;
   document.documentElement.style.setProperty('--accent', prefs.accent);
@@ -256,7 +256,7 @@ function toast(title, text, icon = 'nova', ms = 4500) {
 const VFS = {
   tree: store.get('vfs', null) || {
     'Bureau': { 'Bienvenue.txt': 'Bienvenue sur NovaOS !\n\nNovaOS est un bureau pensé pour administrer des serveurs :\n- Proxmox : gère tes VM et conteneurs\n- Serveurs : inventaire de tes dédiés et VPS\n- Console SSH : connecte-toi à n\'importe quel serveur\n- Outils réseau : ping, ports, DNS, calcul de sous-réseau\n- Nova : ton assistant (Gemini) — Ctrl+Espace\n' },
-    'Documents': { 'Projets': { 'privahost.txt': 'Hébergeur PrivaHost — privahost.fr', 'oxibill.txt': 'OxiBill — facturation' }, 'Checklist serveur.txt': '1. Mises à jour\n2. Pare-feu\n3. Sauvegardes\n4. Supervision' },
+    'Documents': { 'Projets': {}, 'Checklist serveur.txt': '1. Mises à jour\n2. Pare-feu\n3. Sauvegardes\n4. Supervision' },
     'Téléchargements': {},
     'Images': { 'fond-nebuleuse.png': '[image]', 'capture.png': '[image]' },
     'Scripts': { 'backup.sh': '#!/bin/bash\nvzdump --all --mode snapshot --storage local --compress zstd\n', 'update.sh': '#!/bin/bash\napt update && apt -y full-upgrade\n' },
@@ -292,6 +292,7 @@ async function boot() {
     bar.style.width = ((i + 1) / steps.length * 100) + '%';
     await sleep(380);
   }
+  await refreshAuth();
   $('#boot').style.opacity = 0; setTimeout(() => $('#boot').remove(), 600);
   lock();
 }
@@ -300,11 +301,36 @@ function lock() {
   const L = $('#login'); L.classList.remove('hidden', 'out'); $('#lg-pw').value = '';
   setTimeout(() => $('#lg-pw').focus(), 100);
 }
-$('#lg-form').addEventListener('submit', e => {
-  e.preventDefault();
-  if (!$('#lg-pw').value) { const L = $('#login'); L.classList.add('shake'); setTimeout(() => L.classList.remove('shake'), 400); return; }
+let AUTH = { real: false, setup: false };
+async function refreshAuth() {
+  if (!NOVA.online || NOVA.demo) { AUTH = { real: false, setup: false }; return; }
+  try {
+    const st = await api('/api/auth/status');
+    AUTH = { real: true, setup: !st.hasPassword };
+    if (st.user) { prefs.user = prefs.user === 'Utilisateur' ? st.user : prefs.user; applyPrefs(); }
+  } catch { AUTH = { real: false, setup: false }; }
+  $('#lg-hint').textContent = !AUTH.real ? "Maquette : n'importe quel mot de passe fonctionne"
+    : AUTH.setup ? 'Première connexion : choisis le mot de passe de NovaOS' : 'Entre ton mot de passe NovaOS';
+  $('#lg-pw').placeholder = AUTH.setup ? 'Nouveau mot de passe' : 'Mot de passe';
+}
+function unlock() {
   $('#login').classList.add('out'); setTimeout(() => $('#login').classList.add('hidden'), 500);
   if ($('#menubar').classList.contains('hidden')) startSession();
+}
+function shake() { const L = $('#login'); L.classList.add('shake'); setTimeout(() => L.classList.remove('shake'), 400); }
+$('#lg-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#lg-pw').value;
+  if (!pw) return shake();
+  if (!AUTH.real) return unlock();
+  try {
+    if (AUTH.setup) {
+      await api('/api/auth/setup', { method: 'POST', body: { password: pw, user: prefs.user } });
+      AUTH.setup = false; toast('NovaOS', 'Mot de passe enregistré', 'settings'); return unlock();
+    }
+    const r = await api('/api/auth/login', { method: 'POST', body: { password: pw } });
+    if (r.ok) unlock(); else { $('#lg-pw').value = ''; shake(); }
+  } catch (err) { $('#lg-hint').textContent = err.message; shake(); }
 });
 function startSession() {
   ['#menubar', '#desktop', '#dock-wrap'].forEach(s => $(s).classList.remove('hidden'));

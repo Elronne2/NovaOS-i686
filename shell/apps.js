@@ -119,7 +119,7 @@ registerApp('terminal', {
 registerApp('notes', {
   name: 'Notes', w: 760, h: 480,
   render(win, args) {
-    let notes = store.get('notes', [{ id: 1, title: 'Idées NovaOS', body: 'Idées NovaOS\n\n- Widget de supervision sur le bureau\n- Sauvegardes Proxmox planifiées\n- Thème PrivaHost', t: Date.now() }]);
+    let notes = store.get('notes', [{ id: 1, title: 'Idées NovaOS', body: 'Idées NovaOS\n\n- Widget de supervision sur le bureau\n- Sauvegardes Proxmox planifiées\n- Thème personnalisé', t: Date.now() }]);
     let cur = notes[0]?.id, file = null;
     win.body.innerHTML = `<div class="app notes"><div class="side list" style="width:220px;padding:6px"><div class="row" style="padding:4px 4px 8px"><b class="sp">Notes</b><button class="btn sm" data-a="new">＋</button></div><div class="items"></div></div><div class="main" style="padding:0"><textarea spellcheck="false"></textarea></div></div>`;
     const ta = $('textarea', win.body), list = $('.items', win.body);
@@ -172,27 +172,27 @@ registerApp('calc', {
   }
 });
 
-/* ===== Navigateur ===== */
+/* ===== Navigateur (Chromium) ===== */
+async function openRealBrowser(url) {
+  if (url && !/^https?:\/\//.test(url)) url = url.includes('.') && !url.includes(' ') ? 'https://' + url : 'https://duckduckgo.com/?q=' + encodeURIComponent(url);
+  if (window.novaNative?.openBrowser) return novaNative.openBrowser(url || '');
+  if (NOVA.online && !NOVA.demo) { try { await api('/api/browser/open', { method: 'POST', body: { url: url || '' } }); return; } catch (e) { toast('Navigateur', e.message, 'browser'); return; } }
+  window.open(url || 'https://duckduckgo.com', '_blank', 'noopener');
+}
 registerApp('browser', {
-  name: 'Navigateur', w: 980, h: 620,
+  name: 'Navigateur', w: 760, h: 420,
   render(win, args) {
-    win.body.innerHTML = `<div class="browser"><form class="bar"><button type="button" class="btn sm" data-a="back">‹</button><button type="button" class="btn sm" data-a="home">⌂</button><input class="inp" value=""><button class="btn sm pri">Aller</button></form><iframe sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe></div>`;
-    const f = $('iframe', win.body), u = $('input', win.body);
-    const home = `<html><body style="margin:0;font-family:system-ui;background:linear-gradient(160deg,#120d2e,#06121c);color:#ecebf5;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh">
-      <h1 style="font-weight:700;letter-spacing:-.02em">✦ Nova</h1><p style="opacity:.7">Page de démarrage</p>
-      <div style="display:flex;gap:12px;margin-top:18px">${[['PrivaHost', 'https://privahost.fr'], ['Proxmox lune', 'https://192.168.1.5:8006'], ['Proxmox jupiter', 'https://192.168.1.24:8006'], ['GitHub', 'https://github.com/Elronne2']].map(([n, l]) => `<a href="${l}" target="_top" style="padding:14px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none">${n}</a>`).join('')}</div></body></html>`;
-    const go = url => {
-      if (!url) { f.srcdoc = home; u.value = ''; return; }
-      if (!/^https?:\/\//.test(url)) url = url.includes('.') && !url.includes(' ') ? 'https://' + url : 'https://duckduckgo.com/?q=' + encodeURIComponent(url);
-      f.removeAttribute('srcdoc'); f.src = url; u.value = url; win.setTitle(url.replace(/^https?:\/\//, ''));
-    };
-    $('form', win.body).onsubmit = e => { e.preventDefault(); go(u.value.trim()); };
-    win.body.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'home') go(''); if (a === 'back') history.length && f.contentWindow?.history.back(); });
-    f.addEventListener('load', () => { try { const h = f.contentDocument?.querySelectorAll('a[target=_top]'); h?.forEach(a => a.onclick = e => { e.preventDefault(); go(a.href); }); } catch { } });
-    go(args.url || '');
-    const note = el('<div class="banner" style="margin:6px 10px 0">Certains sites refusent l\'affichage intégré : dans l\'ISO et sur Windows, NovaOS ouvre alors une vraie fenêtre de navigateur.</div>');
-    win.body.firstChild.insertBefore(note, f);
-  }
+    win.body.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;background:linear-gradient(160deg,#120d2e,#06121c);color:#ecebf5">
+      <div style="font-size:30px;font-weight:700">✦ Navigateur</div>
+      <div class="muted">Les pages s'ouvrent dans Chromium, un vrai navigateur.</div>
+      <form class="row" style="width:min(520px,100%)"><input class="inp" placeholder="Rechercher ou saisir une adresse" autofocus><button class="btn pri">Ouvrir</button></form>
+      <div class="row"><button class="btn" data-u="https://privahost.fr">PrivaHost</button></div></div>`;
+    $('form', win.body).onsubmit = e => { e.preventDefault(); openRealBrowser($('input', win.body).value.trim()); };
+    win.body.addEventListener('click', e => { const u = e.target.closest('[data-u]')?.dataset.u; if (u) openRealBrowser(u); });
+    if (args.url) openRealBrowser(args.url);
+    setTimeout(() => $('input', win.body).focus(), 50);
+  },
+  onArgs(win, args) { if (args.url) openRealBrowser(args.url); }
 });
 
 /* ===== Installer NovaOS (installation graphique) ===== */
@@ -277,11 +277,11 @@ registerApp('settings', {
           M.innerHTML = `<div class="toolbar"><h2>Serveurs Proxmox</h2><button class="btn" id="px-add">＋ Ajouter</button></div>
             <div class="banner">Dans Proxmox : Datacenter › Permissions › API Tokens › Add. Exemple d'identifiant : <span class="mono">root@pam!nova</span>. Décoche « Privilege Separation » ou donne au jeton le rôle PVEVMAdmin.</div>
             ${list.map((p, i) => `<div class="card" style="margin-bottom:10px" data-i="${i}">
-              <div class="row"><input class="inp" data-k="name" value="${esc(p.name)}" placeholder="Nom (ex. lune)" style="max-width:200px"><input class="inp" data-k="url" value="${esc(p.url)}" placeholder="https://192.168.1.5:8006"><button class="btn sm dan" data-del="${i}">Retirer</button></div>
+              <div class="row"><input class="inp" data-k="name" value="${esc(p.name)}" placeholder="Nom (ex. pve-01)" style="max-width:200px"><input class="inp" data-k="url" value="${esc(p.url)}" placeholder="https://adresse-du-proxmox:8006"><button class="btn sm dan" data-del="${i}">Retirer</button></div>
               <div class="row" style="margin-top:8px"><input class="inp" data-k="tokenId" value="${esc(p.tokenId)}" placeholder="root@pam!nova"><input class="inp" type="password" data-k="secret" placeholder="${p.configured ? 'secret enregistré (laisser vide)' : 'secret du jeton'}"></div>
               <label class="row" style="margin-top:8px"><input type="checkbox" data-k="insecure" ${p.insecure !== false ? 'checked' : ''}> Accepter le certificat auto-signé</label></div>`).join('') || '<div class="empty">Aucun Proxmox configuré</div>'}
             <button class="btn pri" id="px-save" ${NOVA.online && !NOVA.demo ? '' : 'disabled'}>Enregistrer</button>`;
-          $('#px-add', M).onclick = () => { list.push({ name: list.length ? 'jupiter' : 'lune', url: list.length ? 'https://192.168.1.24:8006' : 'https://192.168.1.5:8006', tokenId: 'root@pam!nova', secret: '', insecure: true }); draw(); };
+          $('#px-add', M).onclick = () => { list.push({ name: '', url: '', tokenId: '', secret: '', insecure: true }); draw(); };
           $$('[data-del]', M).forEach(b => b.onclick = () => { list.splice(+b.dataset.del, 1); draw(); });
           $$('.card[data-i] [data-k]', M).forEach(inp => inp.oninput = inp.onchange = () => { const p = list[+inp.closest('.card').dataset.i]; p[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : inp.value; });
           $('#px-save', M).onclick = async () => { try { await api('/api/config', { method: 'POST', body: { proxmox: list } }); toast('Proxmox', 'Serveurs enregistrés', 'proxmox'); views.proxmox(); } catch (e) { toast('Erreur', e.message, 'settings'); } };

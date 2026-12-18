@@ -3,21 +3,19 @@
 
 /* ---------- données de démonstration (maquette sans novad) ---------- */
 const DEMO_PVE = {
-  nodes: [{ node: 'lune', status: 'online', cpu: .23, maxcpu: 16, mem: 41e9, maxmem: 128e9, uptime: 1.9e6 }],
+  nodes: [{ node: 'pve-01', status: 'online', cpu: .23, maxcpu: 16, mem: 41e9, maxmem: 128e9, uptime: 1.9e6 }],
   guests: [
-    { vmid: 100, name: 'privahost-web', type: 'qemu', node: 'lune', status: 'running', cpu: .12, maxcpu: 4, mem: 6.1e9, maxmem: 8e9, uptime: 8.2e5 },
-    { vmid: 101, name: 'oxibill', type: 'qemu', node: 'lune', status: 'running', cpu: .05, maxcpu: 2, mem: 2.4e9, maxmem: 4e9, uptime: 8.2e5 },
-    { vmid: 110, name: 'mc-elixir-lobby', type: 'lxc', node: 'lune', status: 'running', cpu: .31, maxcpu: 4, mem: 5.2e9, maxmem: 8e9, uptime: 3.1e5 },
-    { vmid: 111, name: 'mc-elixir-survie', type: 'lxc', node: 'lune', status: 'stopped', cpu: 0, maxcpu: 4, mem: 0, maxmem: 8e9 },
-    { vmid: 120, name: 'novaos-demo', type: 'lxc', node: 'lune', status: 'running', cpu: .01, maxcpu: 1, mem: 1.8e8, maxmem: 1e9, uptime: 4e4 }
+    { vmid: 100, name: 'web-01', type: 'qemu', node: 'pve-01', status: 'running', cpu: .12, maxcpu: 4, mem: 6.1e9, maxmem: 8e9, uptime: 8.2e5 },
+    { vmid: 101, name: 'db-01', type: 'qemu', node: 'pve-01', status: 'running', cpu: .05, maxcpu: 2, mem: 2.4e9, maxmem: 4e9, uptime: 8.2e5 },
+    { vmid: 110, name: 'game-lobby', type: 'lxc', node: 'pve-01', status: 'running', cpu: .31, maxcpu: 4, mem: 5.2e9, maxmem: 8e9, uptime: 3.1e5 },
+    { vmid: 111, name: 'game-survie', type: 'lxc', node: 'pve-01', status: 'stopped', cpu: 0, maxcpu: 4, mem: 0, maxmem: 8e9 },
+    { vmid: 120, name: 'backup', type: 'lxc', node: 'pve-01', status: 'running', cpu: .01, maxcpu: 1, mem: 1.8e8, maxmem: 1e9, uptime: 4e4 }
   ],
-  storage: [{ storage: 'local-lvm', node: 'lune', disk: 6.2e11, maxdisk: 1.8e12, status: 'available' }, { storage: 'backup', node: 'lune', disk: 1.1e12, maxdisk: 4e12, status: 'available' }]
+  storage: [{ storage: 'local-lvm', node: 'pve-01', disk: 6.2e11, maxdisk: 1.8e12, status: 'available' }, { storage: 'backup', node: 'pve-01', disk: 1.1e12, maxdisk: 4e12, status: 'available' }]
 };
 const DEMO_SERVERS = [
-  { id: 'd1', name: 'Dédié OVH — rbx1', kind: 'dedie', host: 'ns000000.ip-51-0-0.eu', port: 22, user: 'root', provider: 'OVHcloud', notes: 'Proxmox de production' },
-  { id: 'd2', name: 'VPS Hetzner — fsn', kind: 'vps', host: '203.0.113.20', port: 22, user: 'debian', provider: 'Hetzner', notes: 'Monitoring' },
-  { id: 'd3', name: 'lune', kind: 'proxmox', host: '192.168.1.5', port: 22, user: 'root', provider: 'Maison', notes: 'Proxmox VE' },
-  { id: 'd4', name: 'jupiter', kind: 'proxmox', host: '192.168.1.24', port: 22, user: 'root', provider: 'Maison', notes: 'VM privahost.fr' }
+  { id: 'd1', name: 'Serveur dédié (exemple)', kind: 'dedie', host: '198.51.100.10', port: 22, user: 'root', provider: 'Exemple', notes: 'Données de démonstration' },
+  { id: 'd2', name: 'VPS (exemple)', kind: 'vps', host: '203.0.113.20', port: 22, user: 'debian', provider: 'Exemple', notes: 'Données de démonstration' }
 ];
 const live = () => NOVA.online && !NOVA.demo;
 const KIND = { dedie: 'Dédié', vps: 'VPS', proxmox: 'Proxmox', autre: 'Autre' };
@@ -37,13 +35,13 @@ registerApp('proxmox', {
       <div class="cards" id="px-nodes" style="margin-bottom:14px"></div>
       <table class="t"><thead><tr><th>ID</th><th>Nom</th><th>Type</th><th>Nœud</th><th>État</th><th>CPU</th><th>RAM</th><th>Uptime</th><th></th></tr></thead><tbody id="px-g"></tbody></table>
       <h3 style="margin:18px 0 8px;font-size:14px">Stockage</h3><div class="cards" id="px-st"></div></div></div>`;
-    $('#px-cl', win.body).innerHTML = (isDemo ? [{ id: 'demo', name: 'lune (démo)' }] : clusters).map(c => `<div class="s ${c.id === cur ? 'on' : ''}" data-c="${c.id}">${GLYPH.servers}<span>${esc(c.name)}</span></div>`).join('');
+    $('#px-cl', win.body).innerHTML = (isDemo ? [{ id: 'demo', name: 'pve-01 (démo)' }] : clusters).map(c => `<div class="s ${c.id === cur ? 'on' : ''}" data-c="${c.id}">${GLYPH.servers}<span>${esc(c.name)}</span></div>`).join('');
     async function load() {
       try { data = isDemo ? DEMO_PVE : await api(`/api/pve/${cur}/overview`); draw(); }
       catch (e) { $('#px-g', win.body).innerHTML = `<tr><td colspan="9" class="empty">Connexion impossible : ${esc(e.message)}</td></tr>`; }
     }
     function draw() {
-      const c = isDemo ? { name: 'lune' } : clusters.find(x => x.id === cur);
+      const c = isDemo ? { name: 'pve-01' } : clusters.find(x => x.id === cur);
       $('#px-t', win.body).textContent = `Proxmox — ${c?.name || ''}`;
       $('#px-nodes', win.body).innerHTML = data.nodes.map(n => `<div class="card kpi"><span>Nœud</span><b>${esc(n.node)} <span class="pill ${n.status === 'online' ? 'ok' : 'bad'}">${n.status === 'online' ? 'en ligne' : n.status}</span></b>
         <div class="muted" style="margin-top:6px">CPU ${Math.round((n.cpu || 0) * 100)} % · ${n.maxcpu || '?'} cœurs</div><div class="meter"><i style="width:${Math.round((n.cpu || 0) * 100)}%"></i></div>
@@ -66,7 +64,7 @@ registerApp('proxmox', {
       if (t.dataset.f !== undefined && t.hasAttribute('data-f')) { filter = t.dataset.f; $$('[data-f]', win.body).forEach(x => x.classList.toggle('on', x === t)); draw(); }
       if (t.hasAttribute('data-cfg')) openApp('settings', { tab: 'proxmox' });
       if (t.dataset.a === 'refresh') load();
-      if (t.dataset.a === 'web') { const c = clusters.find(x => x.id === cur); openApp('browser', { url: c?.url || 'https://192.168.1.5:8006' }); }
+      if (t.dataset.a === 'web') { const c = clusters.find(x => x.id === cur); c ? openApp('browser', { url: c.url }) : toast('Proxmox', 'Ajoute d\'abord un serveur dans Réglages › Proxmox', 'proxmox'); }
       if (t.dataset.p) {
         const g = data.guests.find(x => x.vmid === +t.dataset.id);
         const label = { start: 'Démarrer', shutdown: 'Arrêter proprement', reboot: 'Redémarrer' }[t.dataset.p];
@@ -123,8 +121,8 @@ registerApp('servers', {
     }
     function form(s = { kind: 'vps', port: 22, user: 'root' }) {
       const m = el(`<div class="modal"><div class="card"><h3 style="margin-top:0">${s.id ? 'Modifier' : 'Ajouter'} un serveur</h3>
-        <div class="field"><label>Nom</label><input class="inp" name="name" value="${esc(s.name || '')}" placeholder="VPS Hetzner — fsn"></div>
-        <div class="row"><div class="field sp"><label>Type</label><select class="inp" name="kind">${Object.entries(KIND).map(([k, n]) => `<option value="${k}" ${s.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field sp"><label>Fournisseur</label><input class="inp" name="provider" value="${esc(s.provider || '')}" placeholder="OVHcloud, Hetzner…"></div></div>
+        <div class="field"><label>Nom</label><input class="inp" name="name" value="${esc(s.name || '')}" placeholder="Mon VPS"></div>
+        <div class="row"><div class="field sp"><label>Type</label><select class="inp" name="kind">${Object.entries(KIND).map(([k, n]) => `<option value="${k}" ${s.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field sp"><label>Fournisseur</label><input class="inp" name="provider" value="${esc(s.provider || '')}" placeholder="Hébergeur"></div></div>
         <div class="row"><div class="field sp"><label>Hôte / IP</label><input class="inp" name="host" value="${esc(s.host || '')}"></div><div class="field" style="width:90px"><label>Port SSH</label><input class="inp" name="port" value="${s.port || 22}"></div></div>
         <div class="row"><div class="field sp"><label>Utilisateur</label><input class="inp" name="user" value="${esc(s.user || 'root')}"></div><div class="field sp"><label>Mot de passe (optionnel)</label><input class="inp" type="password" name="password" placeholder="${s.hasPassword ? 'enregistré' : ''}"></div></div>
         <div class="field"><label>Notes</label><textarea class="inp" name="notes" rows="2">${esc(s.notes || '')}</textarea></div>
@@ -216,7 +214,7 @@ registerApp('ssh', {
       const prompt = () => `<span class="g">${esc(o.user)}@${esc(o.host.split('.')[0])}</span>:<span class="h">~</span># `;
       const line = el(`<div class="l"><span>${prompt()}</span><input spellcheck="false"></div>`); T.appendChild(line);
       const inp = $('input', line); inp.focus(); T.onclick = () => inp.focus();
-      const fake = { uptime: ' 10:42:01 up 21 days,  3:12,  1 user,  load average: 0.21, 0.30, 0.28', 'df -h': 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        98G   41G   53G  44% /', 'free -h': '               total        used        free\nMem:            31Gi       12Gi       19Gi', qm: 'Utilisation : qm list | qm start <vmid> | qm shutdown <vmid>', 'qm list': '      VMID NAME                 STATUS\n       100 privahost-web        running\n       101 oxibill              running', 'pct list': 'VMID       Status     Name\n110        running    mc-elixir-lobby\n111        stopped    mc-elixir-survie', whoami: o.user, hostname: o.host.split('.')[0] };
+      const fake = { uptime: ' 10:42:01 up 21 days,  3:12,  1 user,  load average: 0.21, 0.30, 0.28', 'df -h': 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        98G   41G   53G  44% /', 'free -h': '               total        used        free\nMem:            31Gi       12Gi       19Gi', qm: 'Utilisation : qm list | qm start <vmid> | qm shutdown <vmid>', 'qm list': '      VMID NAME                 STATUS\n       100 web-01        running\n       101 db-01              running', 'pct list': 'VMID       Status     Name\n110        running    mc-elixir-lobby\n111        stopped    mc-elixir-survie', whoami: o.user, hostname: o.host.split('.')[0] };
       inp.onkeydown = e => { if (e.key !== 'Enter') return; const v = inp.value.trim(); inp.value = ''; const l = el(`<div class="l">${prompt()}${esc(v)}</div>`); T.insertBefore(l, line); if (v === 'exit') return closeWin(win); if (v) { const r = el(`<div class="l">${esc(fake[v] ?? `${v.split(' ')[0]}: commande simulée (maquette)`)}</div>`); T.insertBefore(r, line); } T.scrollTop = T.scrollHeight; };
     }
     if (args.host && (args.serverId || args.password)) connect({ ...args, port: +args.port || 22 }); else connectForm();
@@ -232,14 +230,14 @@ registerApp('nettools', {
     const needLive = () => !NOVA.online ? '<div class="banner">Ces tests passent par novad. Lance l\'ISO, NovaOS pour Windows ou le serveur pour les activer.</div>' : '';
     const views = {
       ping() {
-        V.innerHTML = `${needLive()}<div class="row"><input class="inp" id="h" placeholder="privahost.fr ou 192.168.1.5"><input class="inp" id="p" value="443" style="width:90px"><button class="btn pri" id="go">Tester</button></div><div class="card mono" id="o" style="margin-top:12px;min-height:160px;white-space:pre-wrap"></div>`;
+        V.innerHTML = `${needLive()}<div class="row"><input class="inp" id="h" placeholder="exemple.com ou 192.0.2.10"><input class="inp" id="p" value="443" style="width:90px"><button class="btn pri" id="go">Tester</button></div><div class="card mono" id="o" style="margin-top:12px;min-height:160px;white-space:pre-wrap"></div>`;
         $('#go', V).onclick = async () => {
           const h = $('#h', V).value.trim(), p = $('#p', V).value.trim(), o = $('#o', V); o.textContent = '';
           for (let i = 0; i < 5; i++) { const r = NOVA.online ? await api(`/api/net/ping?host=${encodeURIComponent(h)}&port=${p}`).catch(e => ({ error: e.message })) : { open: true, ms: 10 + Math.random() * 20 }; o.textContent += r.open ? `✔ ${h}:${p}  ${r.ms.toFixed(1)} ms\n` : `✘ ${h}:${p}  ${r.error}\n`; await sleep(400); }
         };
       },
       dns() {
-        V.innerHTML = `${needLive()}<div class="row"><input class="inp" id="n" placeholder="privahost.fr"><select class="inp" id="t" style="width:110px">${['A', 'AAAA', 'MX', 'TXT', 'NS', 'CNAME', 'SOA', 'PTR'].map(x => `<option>${x}</option>`).join('')}</select><button class="btn pri" id="go">Résoudre</button></div><div class="card mono" id="o" style="margin-top:12px;min-height:160px;white-space:pre-wrap"></div>`;
+        V.innerHTML = `${needLive()}<div class="row"><input class="inp" id="n" placeholder="exemple.com"><select class="inp" id="t" style="width:110px">${['A', 'AAAA', 'MX', 'TXT', 'NS', 'CNAME', 'SOA', 'PTR'].map(x => `<option>${x}</option>`).join('')}</select><button class="btn pri" id="go">Résoudre</button></div><div class="card mono" id="o" style="margin-top:12px;min-height:160px;white-space:pre-wrap"></div>`;
         $('#go', V).onclick = async () => {
           const n = $('#n', V).value.trim(), t = $('#t', V).value, o = $('#o', V);
           if (!NOVA.online) { o.textContent = 'novad requis'; return; }
@@ -261,7 +259,7 @@ registerApp('nettools', {
         $('#go', V).onclick = calc; calc();
       },
       scan() {
-        V.innerHTML = `${needLive()}<div class="row"><input class="inp" id="h" placeholder="192.168.1.5"><button class="btn pri" id="go">Scanner les ports courants</button></div><div class="cards" id="o" style="margin-top:12px"></div>`;
+        V.innerHTML = `${needLive()}<div class="row"><input class="inp" id="h" placeholder="192.0.2.10"><button class="btn pri" id="go">Scanner les ports courants</button></div><div class="cards" id="o" style="margin-top:12px"></div>`;
         const PORTS = [[22, 'SSH'], [80, 'HTTP'], [443, 'HTTPS'], [8006, 'Proxmox'], [3306, 'MySQL'], [5432, 'PostgreSQL'], [25565, 'Minecraft'], [3389, 'RDP'], [21, 'FTP'], [25, 'SMTP'], [53, 'DNS'], [8080, 'HTTP alt']];
         $('#go', V).onclick = async () => {
           const h = $('#h', V).value.trim(), o = $('#o', V);
