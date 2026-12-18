@@ -90,4 +90,4 @@ sudo bash iso/build.sh                    # ISO (Debian/Ubuntu, root)
 Crée un tag `v1.0.0` : GitHub Actions construit l'ISO et l'installeur Windows, puis les joint à la Release.
 
 ## Licence
-MIT © PrivaHost
+MIT
