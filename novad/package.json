@@ -1,0 +1,20 @@
+{
+  "name": "novad",
+  "version": "1.0.0",
+  "description": "Service local de NovaOS : sert l'interface et fournit les outils d'administration (Proxmox, SSH, réseau, système).",
+  "main": "server.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "ssh2": "^1.16.0",
+    "ws": "^8.18.0"
+  }
+}
