@@ -1,5 +1,6 @@
 #!/bin/sh
 # Installe les dépendances de novad et active les services NovaOS.
+chmod +x /usr/local/bin/* 2>/dev/null || true
 set -e
 cd /opt/novaos/novad
 npm install --omit=dev --no-audit --no-fund
