@@ -1,0 +1,10 @@
+#!/bin/sh
+# NovaOS : mode jeux (performances max) ou travail (équilibré)
+case "$1" in jeux) GOV=performance; SWAP=10 ;; travail) GOV=schedutil; SWAP=60 ;; *) echo "usage: novaos-perf jeux|travail"; exit 1 ;; esac
+for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+  [ -w "$g" ] || continue
+  grep -qw "$GOV" "${g%/*}/scaling_available_governors" 2>/dev/null || GOV2=ondemand
+  echo "${GOV2:-$GOV}" > "$g"
+done
+sysctl -q vm.swappiness=$SWAP
+echo "Mode $1 appliqué"
