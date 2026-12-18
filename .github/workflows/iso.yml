@@ -1,0 +1,36 @@
+name: Construire l'ISO NovaOS i686
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Construire l'ISO (Debian 12 dans un conteneur privilégié)
+        run: |
+          VERSION="${{ startsWith(github.ref, 'refs/tags/') && steps.v.outputs.version || '1.0.0-dev' }}"
+          docker run --rm --privileged -v "$PWD":/src -w /src -e NOVA_VERSION="$VERSION" debian:bookworm bash iso/build.sh
+          sudo chown -R "$USER" dist
+          ls -lh dist
+      - name: Publier l'ISO comme artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaOS-i686-ISO
+          path: dist/*
+          retention-days: 14
+      - name: Publier dans la Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
