@@ -303,3 +303,8 @@ table.t tr:hover td{background:rgba(255,255,255,.03)}
 /* fenêtre modale interne */
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:5}
 .modal .card{width:min(440px,92%);background:var(--panel2);max-height:90%;overflow:auto}
+
+/* Curseurs façon macOS (dessins originaux NovaOS) */
+html, body, * { cursor: url(cursor-arrow.svg) 6 3, default; }
+a, button, [role=button], .dock-item, .btn, summary, label, select { cursor: url(cursor-hand.svg) 13 5, pointer !important; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable=true], .xterm { cursor: url(cursor-text.svg) 16 16, text !important; }
