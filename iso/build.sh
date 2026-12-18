@@ -27,7 +27,7 @@ lb config \
   --debian-installer-gui true \
   --iso-application "NovaOS" \
   --iso-volume "NovaOS $VERSION i686" \
-  --iso-publisher "PrivaHost" \
+  --iso-publisher "NovaOS" \
   --memtest none \
   --bootappend-live "boot=live components quiet splash hostname=novaos username=nova locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris"
 lb build
