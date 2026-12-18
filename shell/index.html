@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaOS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M32 2l7 23 23 7-23 7-7 23-7-23-23-7 23-7z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wallpaper" class="wp-nebula"></div>
+
+<!-- Démarrage -->
+<div id="boot">
+  <svg class="logo" viewBox="0 0 64 64"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><path fill="url(#bg1)" d="M32 2l7 23 23 7-23 7-7 23-7-23-23-7 23-7z"/></svg>
+  <div class="bar"><i></i></div>
+  <div class="sub" id="boot-sub">Démarrage de NovaOS</div>
+</div>
+
+<!-- Connexion -->
+<div id="login" class="hidden">
+  <div class="clock"><div class="d" id="lg-date"></div><div class="t" id="lg-time"></div></div>
+  <div class="who">
+    <div class="avatar" id="lg-av">N</div>
+    <div class="name" id="lg-name">Utilisateur</div>
+    <form class="pw" id="lg-form" autocomplete="off">
+      <input type="password" id="lg-pw" placeholder="Mot de passe">
+      <button type="submit" aria-label="Se connecter">→</button>
+    </form>
+    <div class="hint" id="lg-hint">Maquette : n'importe quel mot de passe fonctionne</div>
+  </div>
+</div>
+
+<!-- Barre de menus -->
+<div id="menubar" class="hidden">
+  <div class="mi brand" data-menu="nova"><svg viewBox="0 0 64 64"><path fill="currentColor" d="M32 2l7 23 23 7-23 7-7 23-7-23-23-7 23-7z"/></svg></div>
+  <div class="mi app-name" id="mb-app" data-menu="app">Bureau</div>
+  <div class="mi" data-menu="file">Fichier</div>
+  <div class="mi" data-menu="edit">Édition</div>
+  <div class="mi" data-menu="view">Affichage</div>
+  <div class="mi" data-menu="window">Fenêtre</div>
+  <div class="mi" data-menu="help">Aide</div>
+  <div class="spacer"></div>
+  <div class="status">
+    <div class="mi" id="mb-srv" title="État des serveurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r=".6" fill="currentColor"/><circle cx="7" cy="16.5" r=".6" fill="currentColor"/></svg><span id="mb-srv-n"></span></div>
+    <div class="mi" id="mb-net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg></div>
+    <div class="mi" id="mb-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+    <div class="mi" id="mb-cc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></div>
+    <div class="mi" id="mb-nova" title="Nova (Ctrl+Espace)"><div class="orb-mini"></div></div>
+    <div class="mi" id="mb-clock"></div>
+  </div>
+</div>
+
+<div id="desktop" class="hidden"><div id="desk-icons"></div></div>
+<div id="dock-wrap" class="hidden"><div id="dock"></div></div>
+
+<!-- Centre de contrôle -->
+<div id="control" class="hidden">
+  <div class="tile">
+    <div class="tg on" data-tg="wifi"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/></svg></div><div>Réseau<small>Connecté</small></div></div>
+    <div class="tg" data-tg="dnd"><div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></div><div>Concentration<small>Désactivée</small></div></div>
+  </div>
+  <div class="tile">
+    <div class="tg" data-tg="dark"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></div><div>Mode clair<small>Thème</small></div></div>
+    <div class="tg" data-tg="dock"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="15" width="18" height="5" rx="2"/></svg></div><div>Masquer le Dock<small>Automatique</small></div></div>
+  </div>
+  <div class="tile wide"><b>Luminosité</b><input type="range" id="cc-bright" min="40" max="100" value="100"></div>
+  <div class="tile wide"><b>Volume</b><input type="range" min="0" max="100" value="60"></div>
+</div>
+
+<!-- Lanceur -->
+<div id="launcher" class="out hidden"><input id="la-q" placeholder="Rechercher"><div class="grid" id="la-grid"></div></div>
+
+<!-- Recherche rapide -->
+<div id="spot" class="hidden">
+  <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sp-q" placeholder="Recherche rapide — apps, fichiers, serveurs, calculs…"></div>
+  <div class="res" id="sp-res"></div>
+</div>
+
+<!-- Assistant Nova -->
+<div id="nova" class="out hidden">
+  <div class="head"><div class="orb"></div><div><b>Nova</b><small id="nova-sub">Assistant propulsé par Gemini</small></div></div>
+  <div class="log" id="nova-log"></div>
+  <div class="chips" id="nova-chips">
+    <span>État de mes VM Proxmox</span><span>Le port 443 de privahost.fr est-il ouvert ?</span><span>Ouvre le terminal</span><span>Utilisation de la RAM</span>
+  </div>
+  <form class="in" id="nova-form">
+    <input id="nova-q" placeholder="Demande quelque chose à Nova…" autocomplete="off">
+    <button type="button" id="nova-mic" title="Parler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="send" title="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</div>
+
+<div id="toasts"></div>
+
+<script src="icons.js"></script>
+<script src="os.js"></script>
+<script src="apps.js"></script>
+<script src="admin.js"></script>
+<script src="nova.js"></script>
+</body>
+</html>
