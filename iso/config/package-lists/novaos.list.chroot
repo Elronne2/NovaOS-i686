@@ -1,0 +1,43 @@
+# Noyau et système de base
+linux-image-686
+firmware-linux-free
+firmware-misc-nonfree
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+sudo
+locales
+console-setup
+keyboard-configuration
+tzdata
+network-manager
+openssh-client
+ca-certificates
+curl
+wget
+nano
+htop
+dnsutils
+iputils-ping
+nmap
+pciutils
+usbutils
+# Affichage kiosque (Wayland)
+cage
+firefox-esr
+firefox-esr-l10n-fr
+fonts-inter
+fonts-jetbrains-mono
+fonts-noto-color-emoji
+plymouth
+plymouth-themes
+pipewire
+wireplumber
+# Installation graphique sur disque
+calamares
+calamares-settings-debian
+xwayland
+# Service novad
+nodejs
+npm
