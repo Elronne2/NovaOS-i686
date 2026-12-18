@@ -1,0 +1,7 @@
+// NovaOS : l'utilisateur de la session peut régler le Wi-Fi, le câble et l'IP sans mot de passe
+polkit.addRule(function (action, subject) {
+  if (action.id.indexOf("org.freedesktop.NetworkManager.") === 0 &&
+      (subject.user === "nova" || subject.isInGroup("netdev") || subject.isInGroup("sudo"))) {
+    return polkit.Result.YES;
+  }
+});
