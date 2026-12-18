@@ -375,6 +375,25 @@ const server = http.createServer(async (req, res) => {
       spawn(bin, args, { detached: true, stdio: 'ignore', env: process.env }).unref();
       return send(res, 200, { ok: true });
     }
+    // Mode Jeux / Travail : réglages d'alimentation et de performances
+    if (p === '/api/perf' && req.method === 'GET') return send(res, 200, { mode: getConfig().perfMode || 'travail' });
+    if (p === '/api/perf' && req.method === 'POST') {
+      const b = await readBody(req); const mode = b.mode === 'jeux' ? 'jeux' : 'travail';
+      const { execFile } = require('child_process'); const done = [];
+      const run = (cmd, args) => new Promise(r => execFile(cmd, args, { windowsHide: true }, e => { done.push(`${cmd} ${args.join(' ')} : ${e ? 'échec' : 'ok'}`); r(); }));
+      if (!DEMO) {
+        if (process.platform === 'win32') {
+          // jeux : alimentation « Performances élevées » + Mode Jeu ; travail : « Utilisation normale »
+          await run('powercfg', ['/setactive', mode === 'jeux' ? 'SCHEME_MIN' : 'SCHEME_BALANCED']);
+          await run('reg', ['add', 'HKCU\\Software\\Microsoft\\GameBar', '/v', 'AutoGameModeEnabled', '/t', 'REG_DWORD', '/d', mode === 'jeux' ? '1' : '0', '/f']);
+          await run('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects', '/v', 'VisualFXSetting', '/t', 'REG_DWORD', '/d', mode === 'jeux' ? '2' : '0', '/f']);
+        } else {
+          await run('sudo', ['-n', '/usr/local/bin/novaos-perf', mode]);
+        }
+      }
+      const c = readJSON(CONFIG_FILE, {}); c.perfMode = mode; writeJSON(CONFIG_FILE, c);
+      return send(res, 200, { ok: true, mode, done });
+    }
     if (p === '/api/store/info') {
       const { execFileSync } = require('child_process');
       const has = c => { try { execFileSync(process.platform === 'win32' ? 'where' : 'which', [c], { stdio: 'ignore' }); return true; } catch { return false; } };
