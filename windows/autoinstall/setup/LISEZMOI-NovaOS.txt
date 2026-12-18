@@ -1,0 +1,6 @@
+NovaOS sur Windows 10
+=====================
+Compte : nova / mot de passe : nova  -> change-le (Ctrl+Alt+Suppr > Modifier un mot de passe)
+Ctrl+Alt+E : relance l'Explorateur Windows classique
+Revenir à l'interface Windows : %LOCALAPPDATA%\Programs\NovaOS\resources\scripts\desinstaller-shell.ps1
+Journal d'installation : C:\Windows\Setup\NovaOS\install.log
