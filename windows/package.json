@@ -1,0 +1,31 @@
+{
+  "name": "novaos-windows",
+  "productName": "NovaOS",
+  "version": "1.0.0",
+  "description": "NovaOS pour Windows 10 : remplace l'interface de Windows par le bureau NovaOS.",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "prepare-files": "node prepare.js",
+    "start": "npm run prepare-files && electron .",
+    "dist": "npm run prepare-files && electron-builder --win nsis portable --ia32"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "ssh2": "^1.16.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.privahost.novaos.i686",
+    "productName": "NovaOS",
+    "files": ["main.js", "preload.js", "app/**/*", "node_modules/**/*", "package.json"],
+    "extraResources": [{ "from": "scripts", "to": "scripts" }],
+    "win": { "target": ["nsis", "portable"], "artifactName": "NovaOS-${version}-${arch}-${target}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false, "shortcutName": "NovaOS" }
+  }
+}
