@@ -1,0 +1,14 @@
+#!/bin/sh
+# Installe les dépendances de novad et active les services NovaOS.
+set -e
+cd /opt/novaos/novad
+npm install --omit=dev --no-audit --no-fund
+id nova >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,audio,video,netdev nova
+echo 'nova:nova' | chpasswd
+chown -R nova:nova /opt/novaos
+systemctl enable novad.service
+# Personnalisation de l'installeur graphique
+sed -i 's/Debian/NovaOS/g' /etc/calamares/branding/debian/branding.desc 2>/dev/null || true
+systemctl enable NetworkManager.service
+sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
+plymouth-set-default-theme spinner || true
