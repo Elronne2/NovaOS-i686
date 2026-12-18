@@ -1,0 +1,16 @@
+#!/bin/bash
+# Lance le bureau NovaOS en plein écran (cage + Firefox ESR en mode kiosque, i686).
+for i in $(seq 1 30); do curl -fs http://127.0.0.1:7070/api/config >/dev/null && break; sleep 0.5; done
+export MOZ_ENABLE_WAYLAND=1
+PROFILE="$HOME/.novaos-firefox"
+mkdir -p "$PROFILE"
+cat > "$PROFILE/user.js" <<'PREFS'
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("media.webspeech.synth.enabled", true);
+user_pref("intl.locale.requested", "fr");
+PREFS
+exec cage -d -s -- firefox-esr --kiosk --profile "$PROFILE" http://127.0.0.1:7070/
