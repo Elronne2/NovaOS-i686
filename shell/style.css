@@ -317,3 +317,20 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [conte
 .perf-card b { font-size: 16px; } .perf-card span { font-size: 12.5px; opacity: .75; line-height: 1.4; }
 .perf-card.on { border-color: #8b5cf6; background: linear-gradient(135deg, rgba(139,92,246,.25), rgba(14,165,233,.18)); }
 html.perf-jeux *, html.perf-jeux *::before, html.perf-jeux *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: none !important; animation: none !important; }
+
+/* Réseau */
+.net-wrap{height:100%;overflow:auto;padding:16px 18px}
+.net h3{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.net-list{display:flex;flex-direction:column;gap:8px}
+.net-if,.net-w{display:flex;align-items:center;gap:12px}
+.net-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;flex:none}
+.net-ic svg{width:20px;height:20px}
+.net-kv{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;margin-top:4px;opacity:.85}
+.net-kv span{opacity:.6}
+.net-w .net-pw{width:170px}
+.net-bars{display:flex;align-items:flex-end;gap:2px;width:22px;height:16px;flex:none}
+.net-bars i{display:block;width:4px;border-radius:1px;background:rgba(255,255,255,.2)}
+.net-bars i.on{background:var(--accent)}
+.net-wifi-bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.net-form .net-static{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.net-form select.inp{appearance:auto}

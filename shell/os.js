@@ -370,7 +370,7 @@ $('#la-q').addEventListener('input', e => renderLauncher(e.target.value));
 $('#mb-search').onclick = e => { e.stopPropagation(); toggleSpot(); };
 $('#mb-cc').onclick = e => { e.stopPropagation(); $('#control').classList.toggle('hidden'); };
 $('#mb-nova').onclick = e => { e.stopPropagation(); toggleNova(); };
-$('#mb-net').onclick = () => openApp('nettools');
+$('#mb-net').onclick = () => openApp('network');
 $('#mb-srv').onclick = () => openApp('servers');
 $('#sp-q').addEventListener('input', e => renderSpot(e.target.value));
 $('#sp-q').addEventListener('keydown', e => {

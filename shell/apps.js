@@ -230,10 +230,11 @@ registerApp('about', {
 registerApp('settings', {
   name: 'Réglages', w: 820, h: 540,
   render(win, args) {
-    const tabs = [['general', 'Général'], ['appearance', 'Apparence'], ['assistant', 'Assistant Nova'], ['proxmox', 'Proxmox'], ['about', 'À propos']];
-    win.body.innerHTML = `<div class="app"><div class="side">${tabs.map(([k, n]) => `<div class="s" data-t="${k}">${GLYPH[k === 'assistant' ? 'nova' : k === 'proxmox' ? 'proxmox' : k === 'appearance' ? 'monitor' : k === 'about' ? 'about' : 'settings']}<span>${n}</span></div>`).join('')}</div><div class="main"></div></div>`;
+    const tabs = [['general', 'Général'], ['network', 'Réseau'], ['appearance', 'Apparence'], ['assistant', 'Assistant Nova'], ['proxmox', 'Proxmox'], ['about', 'À propos']];
+    win.body.innerHTML = `<div class="app"><div class="side">${tabs.map(([k, n]) => `<div class="s" data-t="${k}">${GLYPH[k === 'network' ? 'wifi' : k === 'assistant' ? 'nova' : k === 'proxmox' ? 'proxmox' : k === 'appearance' ? 'monitor' : k === 'about' ? 'about' : 'settings']}<span>${n}</span></div>`).join('')}</div><div class="main"></div></div>`;
     const M = $('.main', win.body);
     const views = {
+      network() { renderNetwork(M); },
       general() {
         M.innerHTML = `<div class="toolbar"><h2>Général</h2></div>
           <div class="field"><label>Nom d'utilisateur affiché</label><input class="inp" id="st-user" value="${esc(prefs.user)}"></div>

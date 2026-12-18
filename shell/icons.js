@@ -12,6 +12,9 @@ const GLYPH = {
   ssh: S('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 10 3 2-3 2M12 15h4"/><circle cx="18" cy="7" r="0" />'),
   nettools: S('<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.2v4.3M12 11.5 6.5 17M12 11.5l5.5 5.5"/>'),
   monitor: S('<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>'),
+  wifi: S('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/>'),
+  network: S('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/>'),
+  ethernet: S('<rect x="5" y="6" width="14" height="11" rx="2"/><path d="M9 17v3h6v-3M9 10v2M12 10v2M15 10v2"/>'),
   perf: S('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
   about: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
   launcher: S('<rect x="4" y="4" width="4" height="4" rx="1"/><rect x="10" y="4" width="4" height="4" rx="1"/><rect x="16" y="4" width="4" height="4" rx="1"/><rect x="4" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1"/><rect x="4" y="16" width="4" height="4" rx="1"/><rect x="10" y="16" width="4" height="4" rx="1"/><rect x="16" y="16" width="4" height="4" rx="1"/>'),
@@ -27,7 +30,7 @@ const APP_COLORS = {
   files: ['#7c5cff', '#4f46e5'], terminal: ['#27243a', '#0b0a14'], notes: ['#fbbf24', '#f59e0b'], settings: ['#64748b', '#334155'],
   calc: ['#f97316', '#ea580c'], browser: ['#22d3ee', '#0284c7'], proxmox: ['#f97316', '#b91c1c'], servers: ['#10b981', '#047857'],
   ssh: ['#334155', '#0f172a'], nettools: ['#06b6d4', '#7c3aed'], monitor: ['#ec4899', '#7c3aed'], about: ['#a78bfa', '#6366f1'],
-  launcher: ['#475569', '#1e293b'], store: ['#ec4899', '#8b5cf6'], trash: ['#9ca3af', '#4b5563'], nova: ['#7c5cff', '#22d3ee']
+  launcher: ['#475569', '#1e293b'], store: ['#ec4899', '#8b5cf6'], trash: ['#9ca3af', '#4b5563'], nova: ['#7c5cff', '#22d3ee'], network: ['#0ea5e9', '#2563eb'], wifi: ['#0ea5e9', '#2563eb'], perf: ['#f59e0b', '#ef4444']
 };
 function appIcon(id) {
   const [a, b] = APP_COLORS[id] || ['#7c5cff', '#22d3ee'];
