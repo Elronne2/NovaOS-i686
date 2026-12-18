@@ -21,6 +21,7 @@ const os = require('os');
 const net = require('net');
 const dns = require('dns').promises;
 const { URL } = require('url');
+const crypto = require('crypto');
 
 let WebSocketServer = null, SSHClient = null;
 try { WebSocketServer = require('ws').WebSocketServer; } catch { }
@@ -36,6 +37,7 @@ const DEMO = process.env.NOVA_DEMO === '1';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- stockage ----------
 function readJSON(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
@@ -45,7 +47,7 @@ function writeJSON(file, data) {
 }
 const DEFAULT_CONFIG = {
   gemini: { apiKey: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' },
-  proxmox: [] // [{ id, name, url:'https://192.168.1.5:8006', tokenId:'root@pam!nova', secret:'…', insecure:true }]
+  proxmox: [] // [{ id, name, url:'https://pve.exemple:8006', tokenId:'root@pam!nova', secret:'…', insecure:true }]
 };
 function getConfig() {
   const c = readJSON(CONFIG_FILE, {});
@@ -277,6 +279,22 @@ const server = http.createServer(async (req, res) => {
     // Protection CSRF simple : les requêtes d'écriture doivent venir de l'interface elle-même
     if (req.method !== 'GET' && req.headers['x-nova'] !== '1') return send(res, 403, { error: 'en-tête X-Nova manquant' });
 
+    if (p === '/api/auth/status') { const c = getConfig(); return send(res, 200, { hasPassword: !!(c.auth && c.auth.hash), user: (c.auth && c.auth.user) || os.userInfo().username }); }
+    if (p === '/api/auth/setup' && req.method === 'POST') {
+      const c = getConfig(); if (c.auth && c.auth.hash) return send(res, 403, { error: 'Mot de passe déjà défini' });
+      const b = await readBody(req); const pw = String(b.password || '');
+      if (pw.length < 4) return send(res, 400, { error: 'Au moins 4 caractères' });
+      const salt = crypto.randomBytes(16).toString('hex');
+      c.auth = { user: String(b.user || os.userInfo().username).slice(0, 40), salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
+      writeJSON(CONFIG_FILE, c); return send(res, 200, { ok: true });
+    }
+    if (p === '/api/auth/login' && req.method === 'POST') {
+      const c = getConfig(); const b = await readBody(req);
+      if (!c.auth || !c.auth.hash) return send(res, 200, { ok: true, setup: true });
+      await sleep(400);
+      const h = crypto.scryptSync(String(b.password || ''), c.auth.salt, 64);
+      return send(res, 200, { ok: crypto.timingSafeEqual(h, Buffer.from(c.auth.hash, 'hex')) });
+    }
     if (p === '/api/sys') return send(res, 200, sysInfo());
     if (p === '/api/config' && req.method === 'GET') return send(res, 200, publicConfig());
     if (p === '/api/config' && req.method === 'POST') {
@@ -343,6 +361,18 @@ const server = http.createServer(async (req, res) => {
       if (DEMO || !fs.existsSync('/run/live/medium') || !fs.existsSync('/usr/bin/calamares')) return send(res, 400, { error: "L'installeur n'est disponible que depuis l'ISO NovaOS en session live." });
       const { spawn } = require('child_process');
       spawn('sudo', ['-E', '/usr/bin/calamares'], { detached: true, stdio: 'ignore', env: { ...process.env, QT_QPA_PLATFORM: 'wayland;xcb' } }).unref();
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/browser/open' && req.method === 'POST') {
+      if (DEMO) return send(res, 403, { error: 'Désactivé en mode démo' });
+      const b = await readBody(req); let url = String(b.url || 'https://duckduckgo.com');
+      if (!/^https?:\/\//.test(url)) return send(res, 400, { error: 'adresse invalide' });
+      const { spawn } = require('child_process');
+      const cands = process.platform === 'win32' ? [] : ['chromium', 'chromium-browser', 'google-chrome', 'firefox-esr', 'firefox'];
+      const bin = cands.find(c => { try { require('child_process').execFileSync('which', [c], { stdio: 'ignore' }); return true; } catch { return false; } });
+      if (!bin) return send(res, 500, { error: 'Aucun navigateur installé' });
+      const args = bin.includes('firefox') ? ['--new-window', url] : ['--new-window', '--no-first-run', '--ozone-platform-hint=auto', url];
+      spawn(bin, args, { detached: true, stdio: 'ignore', env: process.env }).unref();
       return send(res, 200, { ok: true });
     }
     if (p === '/api/assistant' && req.method === 'POST') {
