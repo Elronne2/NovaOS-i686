@@ -34,6 +34,7 @@ const DATA_DIR = process.env.NOVA_DATA_DIR || path.join(os.homedir(), '.novaos')
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const SERVERS_FILE = path.join(DATA_DIR, 'servers.json');
 const DEMO = process.env.NOVA_DEMO === '1';
+const netcfg = require('./netcfg');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -311,6 +312,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, publicConfig());
     }
 
+    if (p.startsWith('/api/net/') && await netcfg.handle(p, req, res, { send, readBody, DEMO })) return;
     if (p === '/api/net/ping' || p === '/api/net/port') {
       const host = u.searchParams.get('host'); const port = u.searchParams.get('port') || '22';
       if (!validHost(host) || !validPort(port)) return send(res, 400, { error: 'hôte ou port invalide' });
