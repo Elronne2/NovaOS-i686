@@ -336,7 +336,7 @@ function startSession() {
   ['#menubar', '#desktop', '#dock-wrap'].forEach(s => $(s).classList.remove('hidden'));
   buildDock();
   const di = $('#desk-icons');
-  [['Disque NovaOS', 'disk', () => openApp('files', { path: '/' })], ['Bienvenue.txt', 'doc', () => openApp('notes', { file: '/Bureau/Bienvenue.txt' })], ['Scripts', 'folder', () => openApp('files', { path: '/Scripts' })]].forEach(([n, ic, fn]) => {
+  [['Disque NovaOS', 'disk', () => openApp('files', { path: '/' })], ['Bienvenue.txt', 'doc', () => openApp('notes', { file: '/Bureau/Bienvenue.txt' })], ['Scripts', 'folder', () => openApp('files', { path: '/Scripts' })], ['Mode Jeux / Travail', 'perf', () => openApp('perf')]].forEach(([n, ic, fn]) => {
     const d = el(`<div class="dicon"><div class="ic" style="background:none;box-shadow:none">${GLYPH[ic]}</div><span>${esc(n)}</span></div>`);
     d.onclick = e => { e.stopPropagation(); $$('.dicon').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); };
     d.ondblclick = fn; di.appendChild(d);
