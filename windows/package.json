@@ -8,7 +8,7 @@
   "scripts": {
     "prepare-files": "node prepare.js",
     "start": "npm run prepare-files && electron .",
-    "dist": "npm run prepare-files && electron-builder --win nsis portable --ia32"
+    "dist": "npm run prepare-files && electron-builder --win nsis portable --ia32 --publish never"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
@@ -17,15 +17,42 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
+    "electron": "33.2.0",
     "electron-builder": "^25.1.8"
   },
   "build": {
     "appId": "fr.privahost.novaos.i686",
     "productName": "NovaOS",
-    "files": ["main.js", "preload.js", "app/**/*", "node_modules/**/*", "package.json"],
-    "extraResources": [{ "from": "scripts", "to": "scripts" }],
-    "win": { "target": ["nsis", "portable"], "artifactName": "NovaOS-${version}-${arch}-${target}.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false, "shortcutName": "NovaOS" }
-  }
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "scripts",
+        "to": "scripts"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "NovaOS-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "shortcutName": "NovaOS"
+    }
+  },
+  "author": {
+    "name": "PrivaHost",
+    "email": "admin@privahost.fr"
+  },
+  "homepage": "https://privahost.fr"
 }
