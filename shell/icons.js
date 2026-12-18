@@ -14,6 +14,7 @@ const GLYPH = {
   monitor: S('<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>'),
   about: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
   launcher: S('<rect x="4" y="4" width="4" height="4" rx="1"/><rect x="10" y="4" width="4" height="4" rx="1"/><rect x="16" y="4" width="4" height="4" rx="1"/><rect x="4" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1"/><rect x="4" y="16" width="4" height="4" rx="1"/><rect x="10" y="16" width="4" height="4" rx="1"/><rect x="16" y="16" width="4" height="4" rx="1"/>'),
+  store: S('<path d="M4 8h16l-1.2 11.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'),
   trash: S('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   nova: S('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'),
   folder: '<svg viewBox="0 0 48 48"><path fill="#7c5cff" d="M4 12a4 4 0 0 1 4-4h10l4 4h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path fill="#a78bfa" d="M4 18a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/></svg>',
@@ -25,7 +26,7 @@ const APP_COLORS = {
   files: ['#7c5cff', '#4f46e5'], terminal: ['#27243a', '#0b0a14'], notes: ['#fbbf24', '#f59e0b'], settings: ['#64748b', '#334155'],
   calc: ['#f97316', '#ea580c'], browser: ['#22d3ee', '#0284c7'], proxmox: ['#f97316', '#b91c1c'], servers: ['#10b981', '#047857'],
   ssh: ['#334155', '#0f172a'], nettools: ['#06b6d4', '#7c3aed'], monitor: ['#ec4899', '#7c3aed'], about: ['#a78bfa', '#6366f1'],
-  launcher: ['#475569', '#1e293b'], trash: ['#9ca3af', '#4b5563'], nova: ['#7c5cff', '#22d3ee']
+  launcher: ['#475569', '#1e293b'], store: ['#ec4899', '#8b5cf6'], trash: ['#9ca3af', '#4b5563'], nova: ['#7c5cff', '#22d3ee']
 };
 function appIcon(id) {
   const [a, b] = APP_COLORS[id] || ['#7c5cff', '#22d3ee'];

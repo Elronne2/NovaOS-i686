@@ -47,7 +47,7 @@ function savePrefs() { store.set('prefs', prefs); applyPrefs(); }
 /* ---------- registre des apps ---------- */
 const APPS = {};            // id -> { name, w, h, render(win, args), menu }
 function registerApp(id, def) { APPS[id] = def; }
-const DOCK_APPS = ['files', 'terminal', 'browser', 'notes', 'proxmox', 'servers', 'ssh', 'nettools', 'monitor', 'settings'];
+const DOCK_APPS = ['files', 'terminal', 'browser', 'store', 'notes', 'proxmox', 'servers', 'ssh', 'nettools', 'monitor', 'settings'];
 
 /* ---------- gestionnaire de fenêtres ---------- */
 const WM = { wins: [], z: 100, active: null, seq: 0 };
