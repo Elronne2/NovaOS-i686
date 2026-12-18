@@ -12,6 +12,7 @@ console-setup
 keyboard-configuration
 tzdata
 network-manager
+polkitd
 openssh-client
 ca-certificates
 curl
