@@ -1,0 +1,17 @@
+[Unit]
+Description=NovaOS - service novad (interface et outils serveur)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=nova
+Environment=NOVAD_HOST=127.0.0.1
+Environment=NOVAD_PORT=7070
+Environment=NOVA_SHELL_DIR=/opt/novaos/shell
+WorkingDirectory=/opt/novaos/novad
+ExecStart=/usr/bin/node /opt/novaos/novad/server.js
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
