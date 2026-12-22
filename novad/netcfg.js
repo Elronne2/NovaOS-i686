@@ -132,7 +132,7 @@ async function linuxSetIp(b) {
 
 /* ---------- Windows (netsh / PowerShell) ---------- */
 async function winIfaces() {
-  const ps = 'Get-NetAdapter | ForEach-Object { $c = Get-NetIPConfiguration -InterfaceIndex $_.ifIndex -ErrorAction SilentlyContinue; $i = Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue; [pscustomobject]@{ name=$_.Name; desc=$_.InterfaceDescription; media=[string]$_.PhysicalMediaType; status=[string]$_.Status; mac=$_.MacAddress; ipv4=@($c.IPv4Address | ForEach-Object { $_.IPAddress + "/" + $_.PrefixLength }); gateway=[string]($c.IPv4DefaultGateway.NextHop | Select-Object -First 1); dns=@($c.DNSServer | Where-Object AddressFamily -eq 2 | ForEach-Object { $_.ServerAddresses }); dhcp=[string]$i.Dhcp } } | ConvertTo-Json -Depth 4';
+  const ps = '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-NetAdapter | ForEach-Object { $c = Get-NetIPConfiguration -InterfaceIndex $_.ifIndex -ErrorAction SilentlyContinue; $i = Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue; [pscustomobject]@{ name=$_.Name; desc=$_.InterfaceDescription; media=[string]$_.PhysicalMediaType; status=[string]$_.Status; mac=$_.MacAddress; ipv4=@($c.IPv4Address | ForEach-Object { $_.IPAddress + "/" + $_.PrefixLength }); gateway=[string]($c.IPv4DefaultGateway.NextHop | Select-Object -First 1); dns=@($c.DNSServer | Where-Object AddressFamily -eq 2 | ForEach-Object { $_.ServerAddresses }); dhcp=[string]$i.Dhcp } } | ConvertTo-Json -Depth 4';
   const r = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps]);
   if (!r.ok) throw new Error('Lecture des cartes réseau impossible');
   let arr = []; try { arr = JSON.parse(r.out || '[]'); } catch { }

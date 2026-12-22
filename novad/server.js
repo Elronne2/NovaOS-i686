@@ -34,6 +34,7 @@ const DATA_DIR = process.env.NOVA_DATA_DIR || path.join(os.homedir(), '.novaos')
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const SERVERS_FILE = path.join(DATA_DIR, 'servers.json');
 const DEMO = process.env.NOVA_DEMO === '1';
+const VERSION = (() => { try { return fs.readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf8').trim(); } catch { return '1.4.0'; } })();
 const netcfg = require('./netcfg');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -113,6 +114,7 @@ function cpuUsage() {
 }
 function sysInfo() {
   return {
+    version: VERSION,
     hostname: os.hostname(),
     platform: os.platform(),
     release: os.release(),
@@ -271,10 +273,16 @@ function serveStatic(req, res, pathname) {
   send(res, 200, fs.readFileSync(p), MIME[path.extname(p)] || 'application/octet-stream');
 }
 
+// En écoute locale, seul localhost est accepté : un site web ne peut pas piloter NovaOS
+// en faisant pointer son propre nom de domaine vers 127.0.0.1 (DNS rebinding).
+const LOCAL = ['127.0.0.1', 'localhost', '::1'].includes(HOST);
+function localHostOk(req) { return !LOCAL || /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host || ''); }
+
 // ---------- routeur ----------
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = u.pathname;
+  if (!localHostOk(req)) return send(res, 403, { error: 'hôte refusé' });
   try {
     if (!p.startsWith('/api/')) return serveStatic(req, res, p);
     // Protection CSRF simple : les requêtes d'écriture doivent venir de l'interface elle-même
@@ -381,20 +389,19 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/perf' && req.method === 'GET') return send(res, 200, { mode: getConfig().perfMode || 'travail' });
     if (p === '/api/perf' && req.method === 'POST') {
       const b = await readBody(req); const mode = b.mode === 'jeux' ? 'jeux' : 'travail';
-      const { execFile } = require('child_process'); const done = [];
-      const run = (cmd, args) => new Promise(r => execFile(cmd, args, { windowsHide: true }, e => { done.push(`${cmd} ${args.join(' ')} : ${e ? 'échec' : 'ok'}`); r(); }));
+      const { execFile } = require('child_process'); const failed = [];
+      const run = (what, cmd, args) => new Promise(r => execFile(cmd, args, { windowsHide: true, timeout: 15000 }, e => { if (e) failed.push(what); r(); }));
       if (!DEMO) {
         if (process.platform === 'win32') {
           // jeux : alimentation « Performances élevées » + Mode Jeu ; travail : « Utilisation normale »
-          await run('powercfg', ['/setactive', mode === 'jeux' ? 'SCHEME_MIN' : 'SCHEME_BALANCED']);
-          await run('reg', ['add', 'HKCU\\Software\\Microsoft\\GameBar', '/v', 'AutoGameModeEnabled', '/t', 'REG_DWORD', '/d', mode === 'jeux' ? '1' : '0', '/f']);
-          await run('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects', '/v', 'VisualFXSetting', '/t', 'REG_DWORD', '/d', mode === 'jeux' ? '2' : '0', '/f']);
+          await run('mode d\'alimentation', 'powercfg', ['/setactive', mode === 'jeux' ? 'SCHEME_MIN' : 'SCHEME_BALANCED']);
+          await run('Mode Jeu Windows', 'reg', ['add', 'HKCU\\Software\\Microsoft\\GameBar', '/v', 'AutoGameModeEnabled', '/t', 'REG_DWORD', '/d', mode === 'jeux' ? '1' : '0', '/f']);
         } else {
-          await run('sudo', ['-n', '/usr/local/bin/novaos-perf', mode]);
+          await run('réglage du processeur', 'sudo', ['-n', '/usr/local/bin/novaos-perf', mode]);
         }
       }
       const c = readJSON(CONFIG_FILE, {}); c.perfMode = mode; writeJSON(CONFIG_FILE, c);
-      return send(res, 200, { ok: true, mode, done });
+      return send(res, 200, { ok: true, mode, failed });
     }
     if (p === '/api/store/info') {
       const { execFileSync } = require('child_process');
@@ -408,7 +415,7 @@ const server = http.createServer(async (req, res) => {
       const { execFile } = require('child_process');
       const [cmd, args] = process.platform === 'win32'
         ? ['winget', ['install', '--id', id, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements']]
-        : (process.arch !== 'x64') ? ['sudo', ['-n', '/usr/bin/apt-get', 'install', '-y', id]]
+        : (process.arch !== 'x64') ? ['sudo', ['-n', '/usr/local/bin/novaos-installer-paquet', id]]
         : ['flatpak', ['install', '--user', '-y', '--noninteractive', 'flathub', id]];
       return execFile(cmd, args, { timeout: 30 * 60 * 1000, maxBuffer: 1e7 }, (err, out, errOut) =>
         send(res, err ? 500 : 200, err ? { error: (errOut || err.message).toString().slice(-400) } : { ok: true }));
@@ -437,8 +444,8 @@ if (WebSocketServer && SSHClient) {
   server.on('upgrade', (req, socket, head) => {
     const u = new URL(req.url, 'http://localhost');
     const origin = req.headers.origin || '';
-    const okOrigin = !origin || origin === `http://${req.headers.host}` || origin.startsWith('file://') || origin === 'null';
-    if (u.pathname !== '/ws/ssh' || !okOrigin || DEMO) { socket.destroy(); return; }
+    const okOrigin = !origin || origin === `http://${req.headers.host}`;
+    if (u.pathname !== '/ws/ssh' || !okOrigin || !localHostOk(req) || DEMO) { socket.destroy(); return; }
     wss.handleUpgrade(req, socket, head, ws => {
       let conn = null, stream = null;
       ws.on('message', raw => {
