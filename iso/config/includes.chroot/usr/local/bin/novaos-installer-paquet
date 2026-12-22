@@ -1,0 +1,9 @@
+#!/bin/sh
+# NovaOS : installe UN paquet Debian depuis la Boutique (appelé par novad via sudo).
+# Refuse tout ce qui n'est pas un simple nom de paquet : aucune option apt ne peut être glissée.
+set -eu
+[ $# -eq 1 ] || exit 2
+printf '%s' "$1" | grep -Eqx '[a-z0-9][a-z0-9+.-]{1,80}' || { echo "Nom de paquet refusé" >&2; exit 2; }
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q || true
+exec apt-get install -y -- "$1"
