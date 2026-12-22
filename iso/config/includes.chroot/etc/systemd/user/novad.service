@@ -1,0 +1,17 @@
+[Unit]
+Description=NovaOS - service novad (interface et outils serveur)
+# Service de la session graphique, démarré par novaos-kiosque : il hérite ainsi de l'affichage (WAYLAND_DISPLAY,
+# DISPLAY, XDG_RUNTIME_DIR), sans lequel la Boutique, le navigateur et l'installeur ne peuvent pas ouvrir de fenêtre.
+# Il n'attend pas le réseau : l'interface doit s'ouvrir même sans câble ni Wi-Fi.
+StartLimitIntervalSec=0
+
+[Service]
+Environment=NOVAD_HOST=127.0.0.1
+Environment=NOVAD_PORT=7070
+Environment=NOVA_SHELL_DIR=/opt/novaos/shell
+WorkingDirectory=/opt/novaos/novad
+ExecStart=/usr/bin/node /opt/novaos/novad/server.js
+Restart=always
+RestartSec=2
+# Un redémarrage de novad ne doit fermer ni les applications ouvertes ni une installation sur disque en cours
+KillMode=process

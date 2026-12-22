@@ -1,0 +1,47 @@
+#!/bin/bash
+# Lancé par novaos-session à l'intérieur de cage : démarre novad avec l'affichage de la session, attend qu'il
+# réponde, puis garde le navigateur ouvert. Si le navigateur plante, lui seul est relancé : les autres fenêtres
+# (applications, installeur) restent ouvertes.
+URL=http://127.0.0.1:7070/
+MOTIF="$XDG_RUNTIME_DIR/novaos-motif"
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=NovaOS MOZ_ENABLE_WAYLAND=1
+PROFILE="$HOME/.novaos-firefox"
+mkdir -p "$PROFILE"
+cat > "$PROFILE/user.js" <<'PREFS'
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("toolkit.startup.max_resumed_crashes", -1);
+user_pref("media.webspeech.synth.enabled", true);
+user_pref("intl.locale.requested", "fr");
+PREFS
+
+# Donne l'affichage aux services de la session, puis (re)démarre novad avec
+VARS=()
+for v in WAYLAND_DISPLAY DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_ID MOZ_ENABLE_WAYLAND LANG; do
+  [ -n "${!v}" ] && VARS+=("$v")
+done
+dbus-update-activation-environment --systemd "${VARS[@]}" || true
+if ! { systemctl --user import-environment "${VARS[@]}" && systemctl --user restart novad.service; }; then
+  echo "Gestionnaire de services de la session indisponible : novad est lancé directement"
+  ( export NOVAD_HOST=127.0.0.1 NOVAD_PORT=7070 NOVA_SHELL_DIR=/opt/novaos/shell
+    while :; do node /opt/novaos/novad/server.js; sleep 2; done ) &
+  trap "kill $!; pkill -u $(id -u) -f novad/server.js" EXIT
+fi
+
+# novad est prêt dès qu'il répond (60 s au plus) : jamais de page « connexion refusée » figée à l'écran
+pret=
+for _ in $(seq 1 120); do curl -s -m 2 -o /dev/null "$URL" && { pret=1; break; }; sleep 0.5; done
+[ -n "$pret" ] || { echo "Le service novad ne répond pas." > "$MOTIF"; exit 1; }
+
+echecs=0
+while :; do
+  debut=$SECONDS
+  firefox-esr --kiosk --profile "$PROFILE" "$URL"
+  kill -0 "$PPID" 2>/dev/null || exit 0   # cage s'est arrêté : novaos-session relance tout
+  if [ $((SECONDS - debut)) -lt 10 ]; then echecs=$((echecs + 1)); else echecs=0; fi
+  [ "$echecs" -lt 5 ] || { echo "Le navigateur s'arrête dès son lancement." > "$MOTIF"; exit 1; }
+  sleep 1
+done

@@ -1,0 +1,11 @@
+#!/bin/sh
+# NovaOS, session live seulement : le compte que live-config vient de créer reçoit le mot de passe annoncé (nova).
+# Ce compte n'existe pas dans l'image : un système installé n'a donc pas de compte nova/nova.
+compte=${LIVE_USERNAME:-nova}
+for p in ${LIVE_CONFIG_CMDLINE:-$(cat /proc/cmdline)}; do
+  case "$p" in username=*|live-config.username=*) compte=${p#*username=} ;; esac
+done
+if id "$compte" >/dev/null 2>&1; then
+  echo "$compte:nova" | chpasswd
+  echo " novaos"
+fi

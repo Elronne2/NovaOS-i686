@@ -6,6 +6,12 @@ live-boot
 live-config
 live-config-systemd
 systemd-sysv
+# Création du compte nova au démarrage live (live-config)
+user-setup
+# Session utilisateur systemd : novad et les applications en dépendent
+libpam-systemd
+dbus-user-session
+procps
 sudo
 locales
 console-setup
@@ -35,10 +41,13 @@ plymouth
 plymouth-themes
 pipewire
 wireplumber
+# Son des applications et du navigateur (protocole PulseAudio)
+pipewire-pulse
 # Installation graphique sur disque
 calamares
 calamares-settings-debian
+# Calamares tourne en root : seul l'affichage Wayland lui est accessible
+qtwayland5
 xwayland
-# Service novad
+# Service novad (ses modules npm sont installés par build.sh, npm n'est pas dans l'image)
 nodejs
-npm

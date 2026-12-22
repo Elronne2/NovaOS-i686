@@ -40,6 +40,7 @@ function applyPrefs() {
   document.body.classList.toggle('light', prefs.light);
   $('[data-tg=dark]').classList.toggle('on', prefs.light);
   $('[data-tg=dock]').classList.toggle('on', prefs.autohideDock);
+  WM.wins.forEach(fitWin);
   $('#lg-name').textContent = prefs.user; $('#lg-av').textContent = (prefs.user[0] || 'N').toUpperCase();
 }
 function savePrefs() { store.set('prefs', prefs); applyPrefs(); }
@@ -51,16 +52,39 @@ const DOCK_APPS = ['files', 'terminal', 'browser', 'store', 'notes', 'proxmox', 
 
 /* ---------- gestionnaire de fenêtres ---------- */
 const WM = { wins: [], z: 100, active: null, seq: 0 };
+const workH = () => innerHeight - 30 - (prefs.autohideDock ? 0 : 76);   // hauteur libre entre la barre de menus et le Dock
+// garde la barre de titre attrapable : jamais entièrement hors de l'écran ni sous le Dock
+function placeWin(win, x, y) {
+  const w = Math.max(320, parseFloat(win.node.style.width) || 0);
+  win.node.style.left = Math.min(innerWidth - 120, Math.max(120 - w, x)) + 'px';
+  win.node.style.top = Math.max(0, Math.min(workH() - 40, y)) + 'px';
+}
+function maxWin(win) { Object.assign(win.node.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: workH() + 'px' }); }
+// écran redimensionné, ou Dock affiché/masqué
+function fitWin(win) {
+  if (win.max) { maxWin(win); win.node.dispatchEvent(new Event('nova-resize')); }
+  else placeWin(win, parseFloat(win.node.style.left), parseFloat(win.node.style.top));
+}
+// clavier : la fenêtre active retient son champ quand elle perd le clavier (autre fenêtre, lanceur, recherche, verrouillage) et le retrouve ensuite
+function keepFocus() { const w = WM.active, a = document.activeElement; if (!w) return; w.foc = w.node.contains(a) ? a : null; if (w.foc) a.blur(); }
+function giveFocus() { const f = WM.active && WM.active.foc; if (f && f.isConnected && (!document.activeElement || document.activeElement === document.body)) f.focus({ preventScroll: true }); }
+// ce qui est derrière l'écran verrouillé ou le lanceur ne doit recevoir ni clavier ni souris
+function updateInert() {
+  const locked = !$('#login').classList.contains('out'), la = !$('#launcher').classList.contains('out');
+  ['#control', '#launcher', '#spot', '#nova', '#toasts'].forEach(s => { $(s).inert = locked; });
+  ['#menubar', '#desktop', '#dock-wrap'].forEach(s => { $(s).inert = locked || la; });
+}
 function openApp(id, args = {}) {
   const def = APPS[id]; if (!def) return;
+  if (!$('#launcher').classList.contains('out')) toggleLauncher(false);
   if (def.single !== false) {
     const ex = WM.wins.find(w => w.app === id);
     if (ex) { if (ex.min) restoreWin(ex); focusWin(ex); if (def.onArgs) def.onArgs(ex, args); return ex; }
   }
   const dk = $(`.dk[data-app="${id}"]`); if (dk) { dk.classList.add('bounce'); setTimeout(() => dk.classList.remove('bounce'), 1100); }
-  const W = Math.min(def.w || 760, innerWidth - 40), H = Math.min(def.h || 500, innerHeight - 140);
+  const W = Math.max(320, Math.min(def.w || 760, innerWidth - 40)), H = Math.min(def.h || 500, innerHeight - 140);
   const n = WM.wins.length;
-  const x = Math.max(10, (innerWidth - W) / 2 + (n % 6) * 26 - 60), y = Math.max(8, (innerHeight - H) / 2 - 60 + (n % 6) * 24);
+  const x = Math.max(10, Math.min(innerWidth - W - 10, (innerWidth - W) / 2 + (n % 6) * 26 - 60)), y = Math.max(8, Math.min(workH() - H - 8, (innerHeight - H) / 2 - 60 + (n % 6) * 24));
   const node = el(`<div class="win opening" style="left:${x}px;top:${y}px;width:${W}px;height:${H}px">
     <div class="tb"><div class="ctrls">
       <b class="c" title="Fermer"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2 2 8" stroke="currentColor" stroke-width="1.6"/></svg></b>
@@ -73,10 +97,10 @@ function openApp(id, args = {}) {
   win.setTitle = t => { $('.title', node).textContent = t; };
   win.onClose = fn => win.cleanup.push(fn);
   WM.wins.push(win);
-  $('.c', node).onclick = e => { e.stopPropagation(); closeWin(win); };
-  $('.m', node).onclick = e => { e.stopPropagation(); minimizeWin(win); };
-  $('.x', node).onclick = e => { e.stopPropagation(); toggleMax(win); };
-  $('.tb', node).ondblclick = () => toggleMax(win);
+  $('.c', node).onclick = () => closeWin(win);
+  $('.m', node).onclick = () => minimizeWin(win);
+  $('.x', node).onclick = () => toggleMax(win);
+  $('.tb', node).ondblclick = e => { if (!e.target.closest('.ctrls')) toggleMax(win); };
   node.addEventListener('mousedown', () => focusWin(win), true);
   drag(win); resize(win);
   focusWin(win);
@@ -86,24 +110,28 @@ function openApp(id, args = {}) {
   return win;
 }
 function focusWin(win) {
+  if (win.closed || win.min) return;
   WM.wins.forEach(w => w.node.classList.toggle('inactive', w !== win));
-  win.node.style.zIndex = ++WM.z; WM.active = win;
+  win.node.style.zIndex = ++WM.z;
+  if (WM.active !== win) { keepFocus(); WM.active = win; giveFocus(); }
   $('#mb-app').textContent = APPS[win.app].name;
 }
 function closeWin(win) {
+  if (win.closed) return; win.closed = true;
   win.cleanup.forEach(f => { try { f(); } catch { } });
   win.node.classList.add('closing');
   setTimeout(() => win.node.remove(), 180);
   WM.wins = WM.wins.filter(w => w !== win);
   const top = WM.wins.filter(w => !w.min).sort((a, b) => b.node.style.zIndex - a.node.style.zIndex)[0];
-  if (top) focusWin(top); else { WM.active = null; $('#mb-app').textContent = 'Bureau'; }
+  if (top) focusWin(top); else { keepFocus(); WM.active = null; $('#mb-app').textContent = 'Bureau'; }
   updateDock();
 }
 function minimizeWin(win) {
+  if (win.closed || win.min) return;
   win.min = true; win.node.classList.add('minimizing');
   setTimeout(() => { if (win.min) win.node.classList.add('hidden'); }, 200);
   const top = WM.wins.filter(w => !w.min).sort((a, b) => b.node.style.zIndex - a.node.style.zIndex)[0];
-  if (top) focusWin(top); else { WM.active = null; $('#mb-app').textContent = 'Bureau'; }
+  if (top) focusWin(top); else { keepFocus(); WM.active = null; $('#mb-app').textContent = 'Bureau'; }
 }
 function restoreWin(win) {
   win.min = false; win.node.classList.remove('hidden');
@@ -111,30 +139,31 @@ function restoreWin(win) {
 }
 function toggleMax(win) {
   const n = win.node;
-  if (!win.max) { win.prev = n.style.cssText; Object.assign(n.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: (innerHeight - 30 - (prefs.autohideDock ? 0 : 76)) + 'px' }); n.classList.add('max'); }
+  if (!win.max) { win.prev = n.style.cssText; maxWin(win); n.classList.add('max'); }
   else { n.style.cssText = win.prev; n.style.zIndex = ++WM.z; n.classList.remove('max'); }
-  win.max = !win.max;
+  win.max = !win.max; if (!win.max) fitWin(win);
   win.node.dispatchEvent(new Event('nova-resize'));
 }
 function drag(win) {
   const tb = $('.tb', win.node);
   tb.addEventListener('mousedown', e => {
-    if (e.target.closest('.ctrls') || win.max) return;
+    if (e.button || e.target.closest('.ctrls') || win.max) return;
     const sx = e.clientX, sy = e.clientY, ox = win.node.offsetLeft, oy = win.node.offsetTop;
-    const mv = ev => { win.node.style.left = ox + ev.clientX - sx + 'px'; win.node.style.top = Math.max(0, oy + ev.clientY - sy) + 'px'; };
+    const mv = ev => placeWin(win, ox + ev.clientX - sx, oy + ev.clientY - sy);
     const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
     addEventListener('mousemove', mv); addEventListener('mouseup', up);
   });
 }
 function resize(win) {
   $('.rz', win.node).addEventListener('mousedown', e => {
-    e.preventDefault();
+    e.preventDefault(); if (e.button || win.max) return;
     const sx = e.clientX, sy = e.clientY, w = win.node.offsetWidth, h = win.node.offsetHeight;
     const mv = ev => { win.node.style.width = Math.max(320, w + ev.clientX - sx) + 'px'; win.node.style.height = Math.max(200, h + ev.clientY - sy) + 'px'; win.node.dispatchEvent(new Event('nova-resize')); };
     const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
     addEventListener('mousemove', mv); addEventListener('mouseup', up);
   });
 }
+addEventListener('resize', () => WM.wins.forEach(fitWin));
 
 /* ---------- Dock ---------- */
 function buildDock() {
@@ -146,8 +175,9 @@ function buildDock() {
   add('launcher', 'Lanceur', toggleLauncher);
   add('nova', 'Nova', () => toggleNova());
   DOCK_APPS.forEach(id => add(id, APPS[id].name, () => {
-    const w = WM.wins.find(x => x.app === id);
-    if (w && WM.active === w && !w.min) minimizeWin(w); else openApp(id);
+    // plusieurs fenêtres possibles (Terminal, SSH) : la plus en avant, sinon une fenêtre réduite
+    const w = WM.wins.filter(x => x.app === id).sort((a, b) => a.min - b.min || b.node.style.zIndex - a.node.style.zIndex)[0];
+    if (!w) openApp(id); else if (WM.active === w) minimizeWin(w); else { if (w.min) restoreWin(w); focusWin(w); }
   }));
   d.appendChild(el('<div class="sep"></div>'));
   add('trash', 'Corbeille', () => openApp('files', { path: '/Corbeille' }));
@@ -166,8 +196,9 @@ function updateDock() { $$('.dk').forEach(it => it.classList.toggle('run', WM.wi
 let dockTimer;
 addEventListener('mousemove', e => {
   if (!prefs.autohideDock) return $('#dock-wrap').classList.remove('hide');
-  if (e.clientY > innerHeight - 12) { clearTimeout(dockTimer); $('#dock-wrap').classList.remove('hide'); }
-  else if (e.clientY < innerHeight - 100) { clearTimeout(dockTimer); dockTimer = setTimeout(() => $('#dock-wrap').classList.add('hide'), 400); }
+  if (e.clientY > innerHeight - 12) $('#dock-wrap').classList.remove('hide');
+  clearTimeout(dockTimer);
+  if (e.clientY < innerHeight - 100) { dockTimer = setTimeout(() => $('#dock-wrap').classList.add('hide'), 400); }
 });
 
 /* ---------- menus ---------- */
@@ -195,22 +226,27 @@ function showMenu(anchor, items) {
     m.appendChild(row);
   });
   const r = anchor.getBoundingClientRect();
-  m.style.left = r.left + 'px'; m.style.top = (r.bottom + 4) + 'px';
-  document.body.appendChild(m); anchor.classList.add('open'); openMenu = anchor;
+  document.body.appendChild(m);
+  // reste dans l'écran (clic droit près d'un bord)
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(34, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
+  anchor.classList.add('open'); openMenu = anchor;
 }
-function contextMenu(x, y, items) { closeMenus(); const a = { getBoundingClientRect: () => ({ left: x, bottom: y - 4 }), classList: { add() { } } }; showMenu(a, items); }
+function contextMenu(x, y, items) { closeMenus(); const a = { getBoundingClientRect: () => ({ left: x, bottom: y - 4 }), classList: { add() { } } }; showMenu(a, items); openMenu = null; }
 
 /* ---------- lanceur ---------- */
 function toggleLauncher(force) {
   const L = $('#launcher'); const show = typeof force === 'boolean' ? force : L.classList.contains('out');
+  if (show === !L.classList.contains('out')) return;
   if (show) {
-    L.classList.remove('hidden'); requestAnimationFrame(() => L.classList.remove('out'));
+    keepFocus(); L.classList.remove('hidden'); void L.offsetWidth; L.classList.remove('out'); updateInert();
     $('#la-q').value = ''; renderLauncher(''); setTimeout(() => $('#la-q').focus(), 50);
-  } else { L.classList.add('out'); setTimeout(() => L.classList.add('hidden'), 250); }
+  } else { L.classList.add('out'); $('#la-q').blur(); updateInert(); giveFocus(); setTimeout(() => { if (L.classList.contains('out')) L.classList.add('hidden'); }, 250); }
 }
+// Recherche sans tenir compte des accents ni des majuscules : « reglages » trouve « Réglages »
+function norm(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 function renderLauncher(q) {
   const g = $('#la-grid'); g.innerHTML = '';
-  Object.entries(APPS).filter(([, a]) => a.name.toLowerCase().includes(q.toLowerCase())).forEach(([id, a]) => {
+  Object.entries(APPS).filter(([, a]) => norm(a.name).includes(norm(q))).forEach(([id, a]) => {
     const it = el(`<div class="la">${appIcon(id)}<span>${esc(a.name)}</span></div>`);
     it.onclick = e => { e.stopPropagation(); toggleLauncher(false); openApp(id); };
     g.appendChild(it);
@@ -221,18 +257,21 @@ function renderLauncher(q) {
 let spSel = 0, spItems = [];
 function toggleSpot(force) {
   const s = $('#spot'); const show = typeof force === 'boolean' ? force : s.classList.contains('hidden');
+  if (show === !s.classList.contains('hidden')) return;
+  if (show) keepFocus();
   s.classList.toggle('hidden', !show);
+  if (!show) { $('#sp-q').blur(); giveFocus(); }
   if (show) { $('#sp-q').value = ''; renderSpot(''); $('#sp-q').focus(); }
 }
 function renderSpot(q) {
   const res = $('#sp-res'); spItems = []; q = q.trim();
   if (q) {
     if (/^[\d\s+\-*/().,%^]+$/.test(q) && /\d/.test(q)) {
-      try { const v = Function(`"use strict";return (${q.replace(/,/g, '.').replace(/\^/g, '**')})`)(); if (isFinite(v)) spItems.push({ icon: 'calc', label: `= ${+v.toFixed(10)}`, sub: 'Calcul', run: () => navigator.clipboard?.writeText(String(v)) }); } catch { }
+      try { const v = Function(`"use strict";return (${q.replace(/,/g, '.').replace(/\^/g, '**')})`)(); if (isFinite(v)) spItems.push({ icon: 'calc', label: `= ${+v.toFixed(10)}`, sub: 'Calcul', run: () => navigator.clipboard?.writeText(String(v)).catch(() => toast('Calcul', `Copie impossible. Résultat : ${v}`, 'calc')) }); } catch { }
     }
-    Object.entries(APPS).forEach(([id, a]) => { if (a.name.toLowerCase().includes(q.toLowerCase())) spItems.push({ icon: id, label: a.name, sub: 'Application', run: () => openApp(id) }); });
+    Object.entries(APPS).forEach(([id, a]) => { if (norm(a.name).includes(norm(q))) spItems.push({ icon: id, label: a.name, sub: 'Application', run: () => openApp(id) }); });
     VFS.search(q).slice(0, 6).forEach(f => spItems.push({ icon: 'files', label: f.name, sub: f.path, run: () => openApp('files', { path: f.dir }) }));
-    (window.SERVERS_CACHE || []).filter(s => (s.name + s.host).toLowerCase().includes(q.toLowerCase())).forEach(s => spItems.push({ icon: 'servers', label: s.name, sub: s.host, run: () => openApp('servers', { select: s.id }) }));
+    (window.SERVERS_CACHE || []).filter(s => norm(s.name + s.host).includes(norm(q))).forEach(s => spItems.push({ icon: 'servers', label: s.name, sub: s.host, run: () => openApp('servers', { select: s.id }) }));
     spItems.push({ icon: 'nova', label: `Demander à Nova : « ${q} »`, sub: 'Assistant', run: () => { toggleNova(true); novaAsk(q); } });
   }
   spSel = 0; drawSpot();
@@ -242,6 +281,7 @@ function drawSpot() {
   spItems.forEach((it, i) => {
     const r = el(`<div class="r ${i === spSel ? 'sel' : ''}">${appIcon(it.icon)}<span>${esc(it.label)}</span><small>${esc(it.sub)}</small></div>`);
     r.onclick = () => { toggleSpot(false); it.run(); }; res.appendChild(r);
+    if (i === spSel) r.scrollIntoView({ block: 'nearest' });
   });
 }
 
@@ -268,7 +308,7 @@ const VFS = {
   write(path, content) { const [p, n] = this.parent(path); if (p && typeof p === 'object') { p[n] = content; this.save(); return true; } return false; },
   remove(path) { const [p, n] = this.parent(path); if (p) { delete p[n]; this.save(); } },
   search(q, base = '', n = this.tree, out = []) {
-    for (const [k, v] of Object.entries(n)) { const p = base + '/' + k; if (k.toLowerCase().includes(q.toLowerCase())) out.push({ name: k, path: p, dir: base || '/' }); if (v && typeof v === 'object') this.search(q, p, v, out); }
+    for (const [k, v] of Object.entries(n)) { const p = base + '/' + k; if (norm(k).includes(norm(q))) out.push({ name: k, path: p, dir: base || '/' }); if (v && typeof v === 'object') this.search(q, p, v, out); }
     return out;
   }
 };
@@ -297,8 +337,8 @@ async function boot() {
   lock();
 }
 function lock() {
-  closeMenus(); toggleNova(false); $('#control').classList.add('hidden');
-  const L = $('#login'); L.classList.remove('hidden', 'out'); $('#lg-pw').value = '';
+  closeMenus(); toggleNova(false); $('#control').classList.add('hidden'); toggleLauncher(false); toggleSpot(false);
+  const L = $('#login'); keepFocus(); L.classList.remove('hidden', 'out'); updateInert(); authHint(); $('#lg-pw').value = '';
   setTimeout(() => $('#lg-pw').focus(), 100);
 }
 let AUTH = { real: false, setup: false };
@@ -309,12 +349,15 @@ async function refreshAuth() {
     AUTH = { real: true, setup: !st.hasPassword };
     if (st.user) { prefs.user = prefs.user === 'Utilisateur' ? st.user : prefs.user; applyPrefs(); }
   } catch { AUTH = { real: false, setup: false }; }
+}
+function authHint() {
   $('#lg-hint').textContent = !AUTH.real ? "Maquette : n'importe quel mot de passe fonctionne"
     : AUTH.setup ? 'Première connexion : choisis le mot de passe de NovaOS' : 'Entre ton mot de passe NovaOS';
   $('#lg-pw').placeholder = AUTH.setup ? 'Nouveau mot de passe' : 'Mot de passe';
 }
 function unlock() {
-  $('#login').classList.add('out'); setTimeout(() => $('#login').classList.add('hidden'), 500);
+  const L = $('#login'); L.classList.add('out'); setTimeout(() => { if (L.classList.contains('out')) L.classList.add('hidden'); }, 500);   // sauf si reverrouillé entre-temps
+  updateInert(); $('#lg-pw').blur(); giveFocus();
   if ($('#menubar').classList.contains('hidden')) startSession();
 }
 function shake() { const L = $('#login'); L.classList.add('shake'); setTimeout(() => L.classList.remove('shake'), 400); }
@@ -338,7 +381,7 @@ function startSession() {
   const di = $('#desk-icons');
   [['Disque NovaOS', 'disk', () => openApp('files', { path: '/' })], ['Bienvenue.txt', 'doc', () => openApp('notes', { file: '/Bureau/Bienvenue.txt' })], ['Scripts', 'folder', () => openApp('files', { path: '/Scripts' })], ['Mode Jeux / Travail', 'perf', () => openApp('perf')]].forEach(([n, ic, fn]) => {
     const d = el(`<div class="dicon"><div class="ic" style="background:none;box-shadow:none">${GLYPH[ic]}</div><span>${esc(n)}</span></div>`);
-    d.onclick = e => { e.stopPropagation(); $$('.dicon').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); };
+    d.onclick = () => { $$('.dicon').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); };
     d.ondblclick = fn; di.appendChild(d);
   });
   if (NOVA.online) api('/api/install/status').then(st => { if (!st.live) return; const d = el(`<div class="dicon"><div class="ic" style="width:52px;height:52px">${LOGO}</div><span>Installer NovaOS</span></div>`); d.ondblclick = () => openApp('installer'); di.prepend(d); }).catch(() => { });
@@ -349,7 +392,7 @@ function startSession() {
 /* ---------- événements globaux ---------- */
 $('#menubar').addEventListener('click', e => {
   const mi = e.target.closest('.mi[data-menu]'); if (!mi) return;
-  e.stopPropagation();
+  e.stopPropagation(); $('#control').classList.add('hidden'); $('#spot').classList.add('hidden');
   if (openMenu === mi) return closeMenus();
   showMenu(mi, MENUS[mi.dataset.menu]());
 });
@@ -360,41 +403,55 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#spot') && !e.target.closest('#mb-search')) $('#spot').classList.add('hidden');
   if (!e.target.closest('.dicon')) $$('.dicon').forEach(x => x.classList.remove('sel'));
 });
+function newDeskFolder() {
+  const b = VFS.node('/Bureau') || {}; let n = 'Nouveau dossier';
+  for (let i = 2; n in b; i++) n = `Nouveau dossier ${i}`;
+  if (VFS.write('/Bureau/' + n, {})) toast('Fichiers', `« ${n} » créé dans Bureau`, 'files');
+  else toast('Fichiers', 'Le dossier Bureau est introuvable', 'files');
+}
 $('#desktop').addEventListener('contextmenu', e => {
   if (e.target !== $('#desktop') && e.target !== $('#desk-icons')) return;
   e.preventDefault();
-  contextMenu(e.clientX, e.clientY, [['Nouveau dossier', () => { VFS.write('/Bureau/Nouveau dossier', {}); toast('Fichiers', 'Dossier créé dans Bureau', 'files'); }], ['Ouvrir un terminal ici', () => openApp('terminal')], '-', ['Changer le fond d\'écran…', () => openApp('settings', { tab: 'appearance' })], ['Demander à Nova', () => toggleNova(true)]]);
+  contextMenu(e.clientX, e.clientY, [['Nouveau dossier', newDeskFolder], ['Ouvrir un terminal ici', () => openApp('terminal')], '-', ['Changer le fond d\'écran…', () => openApp('settings', { tab: 'appearance' })], ['Demander à Nova', () => toggleNova(true)]]);
 });
 $('#launcher').addEventListener('click', e => { if (e.target.id === 'launcher' || e.target.id === 'la-grid') toggleLauncher(false); });
 $('#la-q').addEventListener('input', e => renderLauncher(e.target.value));
-$('#mb-search').onclick = e => { e.stopPropagation(); toggleSpot(); };
-$('#mb-cc').onclick = e => { e.stopPropagation(); $('#control').classList.toggle('hidden'); };
-$('#mb-nova').onclick = e => { e.stopPropagation(); toggleNova(); };
+$('#mb-search').onclick = () => toggleSpot();
+$('#mb-cc').onclick = () => $('#control').classList.toggle('hidden');
+$('#mb-nova').onclick = () => toggleNova();
 $('#mb-net').onclick = () => openApp('network');
 $('#mb-srv').onclick = () => openApp('servers');
+$('#la-q').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) $('#la-grid .la')?.click(); });
 $('#sp-q').addEventListener('input', e => renderSpot(e.target.value));
 $('#sp-q').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { spSel = Math.min(spItems.length - 1, spSel + 1); drawSpot(); e.preventDefault(); }
   if (e.key === 'ArrowUp') { spSel = Math.max(0, spSel - 1); drawSpot(); e.preventDefault(); }
   if (e.key === 'Enter' && spItems[spSel]) { toggleSpot(false); spItems[spSel].run(); }
-  if (e.key === 'Escape') toggleSpot(false);
+  if (e.key === 'Tab') e.preventDefault();   // un seul champ : ne pas filer dans la fenêtre derrière
 });
 $$('#control .tg').forEach(t => t.onclick = () => {
   const k = t.dataset.tg;
-  if (k === 'dark') { prefs.light = !prefs.light; savePrefs(); }
+  if (k === 'wifi') { $('#control').classList.add('hidden'); openApp('network'); }
+  else if (k === 'dark') { prefs.light = !prefs.light; savePrefs(); }
   else if (k === 'dock') { prefs.autohideDock = !prefs.autohideDock; savePrefs(); }
   else { t.classList.toggle('on'); if (k === 'dnd') $('small', t).textContent = t.classList.contains('on') ? 'Activée' : 'Désactivée'; }
 });
 $('#cc-bright').oninput = e => document.body.style.filter = `brightness(${e.target.value / 100})`;
 addEventListener('keydown', e => {
-  if ($('#menubar').classList.contains('hidden') || !$('#login').classList.contains('hidden')) return;
-  if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); toggleNova(); }
-  else if (e.altKey && e.code === 'Space') { e.preventDefault(); toggleSpot(); }
-  else if (e.key === 'F4' && !e.altKey) { e.preventDefault(); toggleLauncher(); }
-  else if (e.altKey && e.key === 'F4') { e.preventDefault(); WM.active && closeWin(WM.active); }
-  else if (e.ctrlKey && e.key.toLowerCase() === 'l') { e.preventDefault(); lock(); }
-  else if (e.ctrlKey && e.key.toLowerCase() === 'q' && WM.active) { e.preventDefault(); closeWin(WM.active); }
-  else if (e.ctrlKey && e.key.toLowerCase() === 'm' && WM.active) { e.preventDefault(); minimizeWin(WM.active); }
-  else if (e.key === 'Escape') { toggleLauncher(false); toggleSpot(false); closeMenus(); }
+  if ($('#menubar').classList.contains('hidden') || !$('#login').classList.contains('out')) return;
+  const k = e.key.toLowerCase();
+  // touche maintenue : une seule action (sinon Ctrl+Q ferme toutes les fenêtres)
+  const once = fn => { e.preventDefault(); if (!e.repeat) fn(); };
+  if (e.ctrlKey && e.code === 'Space') once(() => toggleNova());
+  else if (e.altKey && e.code === 'Space') once(() => toggleSpot());
+  else if (e.key === 'F4' && !e.altKey) once(() => toggleLauncher());
+  else if (e.altKey && e.key === 'F4') once(() => WM.active && closeWin(WM.active));
+  else if (e.ctrlKey && k === 'l') once(lock);
+  else if (e.ctrlKey && (k === 'q' || k === 'w')) once(() => WM.active && closeWin(WM.active));
+  else if (e.ctrlKey && k === 'm') once(() => WM.active && minimizeWin(WM.active));
+  else if (e.key === 'Escape') {
+    toggleLauncher(false); toggleSpot(false); closeMenus(); $('#control').classList.add('hidden');
+    if ($('#nova').contains(document.activeElement)) toggleNova(false);
+  }
 });
 addEventListener('load', boot);

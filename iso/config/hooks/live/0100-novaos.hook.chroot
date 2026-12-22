@@ -1,23 +1,40 @@
 #!/bin/sh
-# Installe les dépendances de novad et active les services NovaOS.
-chmod +x /usr/local/bin/* 2>/dev/null || true
+# Prépare NovaOS dans l'image : droits des fichiers, installeur, services.
 set -e
-cd /opt/novaos/novad
-npm install --omit=dev --no-audit --no-fund
-id nova >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,audio,video,netdev nova
-echo 'nova:nova' | chpasswd
-chown -R nova:nova /opt/novaos
-systemctl enable novad.service
-# Personnalisation de l'installeur graphique
-sed -i 's/Debian/NovaOS/g' /etc/calamares/branding/debian/branding.desc 2>/dev/null || true
+# Le compte de la session live est créé au démarrage par live-config, celui du système installé par l'installeur.
+# Aucun compte ici : il serait copié sur le disque avec son mot de passe connu.
+groupadd -f -r autologin
+
+# Droits : un envoi par le site de GitHub perd le bit d'exécution, et le dépôt monté dans le conteneur
+# de construction appartient à un autre utilisateur (sudo ignore un fichier qui n'est pas à root).
+find / -xdev \( -path /proc -o -path /sys -o -path /dev \) -prune -o \
+  \( \( -uid +999 ! -uid +59999 \) -o \( -gid +999 ! -gid +59999 \) \) -exec chown -h root:root {} +
+chown -R root:root /opt/novaos
+chmod -R u=rwX,go=rX /opt/novaos
+chmod 0755 /usr/local/bin/novaos-* /usr/local/sbin/novaos-* /usr/lib/live/config/0035-novaos
+chmod 0440 /etc/sudoers.d/novaos
+chmod 0644 /etc/polkit-1/rules.d/50-novaos-network.rules /etc/systemd/user/novad.service \
+  /etc/systemd/system/getty@tty1.service.d/autologin.conf /etc/skel/.bash_profile /etc/live/config.conf.d/novaos.conf
+visudo -cf /etc/sudoers
+
+# Installeur graphique : nom affiché et connexion automatique cochée par défaut (l'utilisateur peut la décocher).
+# bootloaderEntryName reste « Debian » : le GRUB signé (Secure Boot) ne cherche sa configuration que dans EFI/debian.
+sed -i '/bootloaderEntryName/!s/Debian/NovaOS/g' /etc/calamares/branding/debian/branding.desc
+sed -i '/^doAutologin:/d' /etc/calamares/modules/users.conf
+printf '\ndoAutologin: true\n' >> /etc/calamares/modules/users.conf
+grep -q '^autologinGroup: *autologin' /etc/calamares/modules/users.conf
+
 systemctl enable NetworkManager.service
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 plymouth-set-default-theme spinner || true
-# npm et son cache ne servent qu'à la construction : l'ISO est plus léger sans eux
-apt-get purge -y npm
-apt-get autoremove -y --purge
-rm -rf /root/.npm
 apt-get clean
-# Vérifie que rien d'essentiel n'est parti avec
+
+# Allègement (une Release GitHub refuse un fichier de 2 Gio) : pages de manuel, documentation et traductions autres que
+# français et anglais. Les licences (copyright) et les dossiers restent : des paquets installés plus tard en ont besoin.
+find /usr/share/man /usr/share/info ! -type d -delete
+find /usr/share/doc -type f ! -name copyright -delete
+find /usr/share/locale -path '*/LC_MESSAGES/*' ! -type d ! -path '/usr/share/locale/fr*' ! -path '/usr/share/locale/en*' -delete
+
+# Vérifie que rien d'essentiel ne manque
 node -e "require('/opt/novaos/novad/node_modules/ws'); require('/opt/novaos/novad/node_modules/ssh2')"
-for c in cage calamares nmcli curl sudo; do command -v $c >/dev/null || { echo "Il manque $c"; exit 1; }; done
+for c in cage firefox-esr calamares nmcli curl sudo node; do command -v $c >/dev/null || { echo "Il manque $c"; exit 1; }; done

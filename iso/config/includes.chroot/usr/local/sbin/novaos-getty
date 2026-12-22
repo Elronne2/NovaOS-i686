@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ouvre la console tty1 avec ou sans connexion automatique (appelé par getty@tty1).
+#  - session live : compte créé au démarrage par live-config (nova) ;
+#  - système installé : premier membre du groupe « autologin », que l'installeur remplit
+#    quand la case « Se connecter automatiquement » est cochée.
+# Désactiver : sudo gpasswd -d MON_COMPTE autologin
+compte=$(getent group autologin | cut -d: -f4 | cut -d, -f1)
+if [ -z "$compte" ] && grep -qw 'boot=live' /proc/cmdline; then compte=nova; fi
+if [ -n "$compte" ] && id "$compte" >/dev/null 2>&1; then
+  exec /sbin/agetty --autologin "$compte" --noclear "$1" "${2:-linux}"
+fi
+exec /sbin/agetty --noclear "$1" "${2:-linux}"

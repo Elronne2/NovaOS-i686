@@ -1,1 +1,6 @@
-nova ALL=(ALL) NOPASSWD: /usr/sbin/shutdown, /usr/sbin/reboot, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/calamares, /usr/local/bin/novaos-perf, /usr/local/bin/novaos-installer-paquet *
+# NovaOS : l'administrateur (groupe sudo) éteint, redémarre et change de mode sans mot de passe.
+# Pas de règle pour calamares : en session live, live-config donne déjà tous les droits au compte nova, et une
+# règle plus étroite lue après la sienne interdirait « sudo -E », dont novad a besoin pour ouvrir l'installeur.
+%sudo ALL=(root) NOPASSWD: /usr/sbin/shutdown, /usr/sbin/reboot, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/local/bin/novaos-perf
+# Boutique : installe un paquet Debian (le script vérifie le nom)
+%sudo ALL=(root) NOPASSWD: /usr/local/bin/novaos-installer-paquet

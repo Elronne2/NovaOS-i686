@@ -1,16 +1,28 @@
 #!/bin/bash
-# Lance le bureau NovaOS en plein écran (cage + Firefox ESR en mode kiosque, i686).
-for i in $(seq 1 30); do curl -fs http://127.0.0.1:7070/api/config >/dev/null && break; sleep 0.5; done
-export MOZ_ENABLE_WAYLAND=1
-PROFILE="$HOME/.novaos-firefox"
-mkdir -p "$PROFILE"
-cat > "$PROFILE/user.js" <<'PREFS'
-user_pref("browser.shell.checkDefaultBrowser", false);
-user_pref("browser.aboutwelcome.enabled", false);
-user_pref("datareporting.policy.dataSubmissionEnabled", false);
-user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
-user_pref("browser.sessionstore.resume_from_crash", false);
-user_pref("media.webspeech.synth.enabled", true);
-user_pref("intl.locale.requested", "fr");
-PREFS
-exec cage -d -s -- firefox-esr --kiosk --profile "$PROFILE" http://127.0.0.1:7070/
+# Session graphique de NovaOS sur tty1 : lance cage (Wayland), et le relance s'il s'arrête.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+# cage ignore /etc/default/keyboard : sans ces variables, le clavier serait en QWERTY
+if [ -r /etc/default/keyboard ]; then
+  . /etc/default/keyboard
+  [ -n "$XKBMODEL" ] && export XKB_DEFAULT_MODEL="$XKBMODEL"
+  [ -n "$XKBLAYOUT" ] && export XKB_DEFAULT_LAYOUT="$XKBLAYOUT"
+  [ -n "$XKBVARIANT" ] && export XKB_DEFAULT_VARIANT="$XKBVARIANT"
+  [ -n "$XKBOPTIONS" ] && export XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
+fi
+MOTIF="$XDG_RUNTIME_DIR/novaos-motif"; JOURNAL="$XDG_RUNTIME_DIR/novaos-cage.log"
+echecs=0
+while :; do
+  rm -f "$MOTIF"; debut=$SECONDS
+  cage -d -s -- bash /usr/local/bin/novaos-kiosque >"$JOURNAL" 2>&1
+  if [ -s "$MOTIF" ] || [ $((SECONDS - debut)) -lt 120 ]; then echecs=$((echecs + 1)); else echecs=0; fi
+  # cage s'est arrêté sans motif connu : souvent une carte ou une machine virtuelle sans 3D. On passe au rendu par le processeur.
+  if [ "$echecs" -ge 1 ] && [ ! -s "$MOTIF" ]; then export WLR_RENDERER=pixman; fi
+  if [ "$echecs" -ge 3 ]; then
+    echo; echo "Le bureau NovaOS ne démarre pas. $(cat "$MOTIF" 2>/dev/null)"
+    tail -n 8 "$JOURNAL"
+    echo "Console texte : Ctrl+Alt+F2. Détails : $JOURNAL et « journalctl --user -u novad »."
+    read -r -t 30 -p "Nouvel essai dans 30 s (Entrée : tout de suite) " || true
+  else
+    sleep 2
+  fi
+done

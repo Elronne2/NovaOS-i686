@@ -1,10 +1,16 @@
 #!/bin/sh
 # NovaOS : mode jeux (performances max) ou travail (équilibré)
-case "$1" in jeux) GOV=performance; SWAP=10 ;; travail) GOV=schedutil; SWAP=60 ;; *) echo "usage: novaos-perf jeux|travail"; exit 1 ;; esac
+case "$1" in
+  jeux) SOUHAITS="performance"; SWAP=10 ;;
+  # Selon le pilote du processeur, seule une partie de ces réglages existe (intel_pstate : performance et powersave)
+  travail) SOUHAITS="schedutil ondemand powersave"; SWAP=60 ;;
+  *) echo "usage: novaos-perf jeux|travail" >&2; exit 1 ;;
+esac
 for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
   [ -w "$g" ] || continue
-  grep -qw "$GOV" "${g%/*}/scaling_available_governors" 2>/dev/null || GOV2=ondemand
-  echo "${GOV2:-$GOV}" > "$g"
+  for s in $SOUHAITS; do
+    grep -qw "$s" "${g%/*}/scaling_available_governors" 2>/dev/null && { echo "$s" > "$g"; break; }
+  done
 done
 sysctl -q vm.swappiness=$SWAP
 echo "Mode $1 appliqué"

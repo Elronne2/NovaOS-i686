@@ -36,4 +36,5 @@ function appIcon(id) {
   const [a, b] = APP_COLORS[id] || ['#7c5cff', '#22d3ee'];
   return `<div class="ic" style="background:linear-gradient(145deg,${a},${b})">${GLYPH[id] || GLYPH.about}</div>`;
 }
-const LOGO = '<svg viewBox="0 0 64 64"><defs><linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><path fill="url(#lg-logo)" d="M32 2l7 23 23 7-23 7-7 23-7-23-23-7 23-7z"/></svg>';
+// dégradé « lg-logo » défini une seule fois dans index.html : un double dans une fenêtre réduite effaçait le logo des autres
+const LOGO = '<svg viewBox="0 0 64 64"><path fill="url(#lg-logo)" d="M32 2l7 23 23 7-23 7-7 23-7-23-23-7 23-7z"/></svg>';
