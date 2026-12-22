@@ -13,3 +13,11 @@ sed -i 's/Debian/NovaOS/g' /etc/calamares/branding/debian/branding.desc 2>/dev/n
 systemctl enable NetworkManager.service
 sed -i 's/^# *fr_FR.UTF-8/fr_FR.UTF-8/' /etc/locale.gen && locale-gen
 plymouth-set-default-theme spinner || true
+# npm et son cache ne servent qu'à la construction : l'ISO est plus léger sans eux
+apt-get purge -y npm
+apt-get autoremove -y --purge
+rm -rf /root/.npm
+apt-get clean
+# Vérifie que rien d'essentiel n'est parti avec
+node -e "require('/opt/novaos/novad/node_modules/ws'); require('/opt/novaos/novad/node_modules/ssh2')"
+for c in cage calamares nmcli curl sudo; do command -v $c >/dev/null || { echo "Il manque $c"; exit 1; }; done
