@@ -18,8 +18,10 @@ registerApp('perf', {
     show(mode); applyPerfUI(mode);
     win.body.querySelectorAll('.perf-card').forEach(b => b.onclick = async () => {
       const m = b.dataset.m; applyPerfUI(m); show(m);
-      if (NOVA.online) { try { await api('/api/perf', { method: 'POST', body: { mode: m } }); } catch (e) { toast('Mode', e.message, 'perf'); return; } }
-      toast('Mode ' + (m === 'jeux' ? 'Jeux' : 'Travail'), m === 'jeux' ? 'Performances maximales activées.' : 'Réglages équilibrés activés.', 'perf');
+      let failed = [];
+      if (NOVA.online) { try { failed = (await api('/api/perf', { method: 'POST', body: { mode: m } })).failed || []; } catch (e) { toast('Mode', e.message, 'perf'); return; } }
+      if (failed.length) return toast('Mode ' + (m === 'jeux' ? 'Jeux' : 'Travail'), `Effets NovaOS réglés, mais cette machine a refusé : ${failed.join(', ')}.`, 'perf');
+      toast('Mode ' + (m === 'jeux' ? 'Jeux' : 'Travail'), m === 'jeux' ? 'Réglages de performances activés.' : 'Réglages équilibrés activés.', 'perf');
     });
   }
 });

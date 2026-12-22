@@ -61,7 +61,7 @@ $('#nova-mic').onclick = () => {
   rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true;
   $('#nova').classList.add('listen'); $('#nova-sub').textContent = 'J\'écoute…';
   rec.onresult = e => { const t = [...e.results].map(r => r[0].transcript).join(''); $('#nova-q').value = t; if (e.results[e.results.length - 1].isFinal) { stopListening(); $('#nova-q').value = ''; novaAsk(t); } };
-  rec.onerror = () => { stopListening(); $('#nova-sub').textContent = 'Assistant propulsé par Gemini'; };
+  rec.onerror = e => { stopListening(); if (['network', 'service-not-allowed', 'not-allowed', 'audio-capture'].includes(e.error)) novaSay(e.error === 'audio-capture' ? 'Je ne trouve pas de micro.' : 'La dictée vocale n\'est pas disponible ici. Écris-moi ta demande, je réponds pareil.', false); $('#nova-sub').textContent = 'Assistant propulsé par Gemini'; };
   rec.onend = () => { $('#nova').classList.remove('listen'); rec = null; };
   rec.start();
 };

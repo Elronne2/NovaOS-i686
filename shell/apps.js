@@ -75,12 +75,12 @@ registerApp('terminal', {
       clear: () => $$('.l', T).forEach(l => l !== line && l.remove()),
       date: () => out(new Date().toLocaleString('fr-FR')),
       whoami: () => out(esc(prefs.user.toLowerCase())),
-      uname: async () => { const s = NOVA.online ? await api('/api/sys').catch(() => null) : null; out(s ? `NovaOS 1.0 — ${esc(s.kernel)} ${esc(s.arch)}` : 'NovaOS 1.0 (maquette web)'); },
+      uname: async () => { const s = NOVA.online ? await api('/api/sys').catch(() => null) : null; out(s ? `NovaOS ${esc(s.version)} — ${esc(s.kernel)} ${esc(s.arch)}` : 'NovaOS (maquette web)'); },
       neofetch: async () => {
         const s = NOVA.online ? await api('/api/sys').catch(() => null) : null;
         out(`<span class="p">      ✦      </span>  <b>${esc(prefs.user.toLowerCase())}@${esc(s?.hostname || 'nova')}</b>
 <span class="p">     ✦✦✦     </span>  ─────────────────
-<span class="p">  ✦✦✦✦✦✦✦✦✦  </span>  <span class="h">OS</span>      NovaOS 1.0
+<span class="p">  ✦✦✦✦✦✦✦✦✦  </span>  <span class="h">OS</span>      NovaOS
 <span class="p">     ✦✦✦     </span>  <span class="h">Noyau</span>   ${esc(s?.kernel || 'navigateur')}
 <span class="p">      ✦      </span>  <span class="h">CPU</span>     ${esc(s ? `${s.cpuModel} (${s.cores})` : '—')}
                <span class="h">RAM</span>     ${s ? fmtBytes(s.memTotal - s.memFree) + ' / ' + fmtBytes(s.memTotal) : '—'}
@@ -110,7 +110,7 @@ registerApp('terminal', {
       else out(`novash: commande introuvable : ${esc(c)} — tape <span class="g">help</span>`, 'e');
       setP(); T.scrollTop = T.scrollHeight;
     });
-    out(`NovaOS 1.0 — novash. Tape <span class="g">help</span> pour la liste des commandes.`);
+    out(`NovaOS — novash. Tape <span class="g">help</span> pour la liste des commandes.`);
     setP(); T.onclick = () => inp.focus(); setTimeout(() => inp.focus(), 50);
   }
 });
@@ -218,8 +218,9 @@ registerApp('installer', {
 registerApp('about', {
   name: 'À propos de NovaOS', w: 560, h: 330,
   async render(win) {
-    win.body.innerHTML = `<div class="about"><div class="big">${LOGO}</div><div><h1>NovaOS</h1><div class="muted">Version 1.0 « Orion » · i686 (32 bits)</div><dl id="ab"></dl></div></div>`;
+    win.body.innerHTML = `<div class="about"><div class="big">${LOGO}</div><div><h1>NovaOS</h1><div class="muted"><span id="ab-v">Version</span> « Orion » · i686 (32 bits)</div><dl id="ab"></dl></div></div>`;
     const s = NOVA.online ? await api('/api/sys').catch(() => null) : null;
+    $('#ab-v', win.body).textContent = s && s.version ? 'Version ' + s.version : 'Maquette';
     const rows = s ? [['Machine', s.hostname], ['Noyau', s.kernel], ['Processeur', `${s.cpuModel} · ${s.cores} cœurs`], ['Mémoire', fmtBytes(s.memTotal)], ['Adresse IP', s.nets.map(n => n.ip).join(', ') || '—'], ['Service', `novad · Node ${s.node}`]]
       : [['Mode', 'Maquette web (sans novad)'], ['Navigateur', navigator.userAgent.split(') ').pop()], ['Écran', `${screen.width} × ${screen.height}`], ['Assistant', 'Nova · Gemini']];
     $('#ab', win.body).innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd style="margin:0">${esc(v)}</dd>`).join('');
