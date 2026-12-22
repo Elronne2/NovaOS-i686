@@ -15,22 +15,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Version
-        id: v
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then V="${GITHUB_REF_NAME#v}"; else V=1.0.0-dev; fi
+          [[ "$V" =~ ^[0-9A-Za-z.+~-]+$ ]] || { echo "::error::Version invalide : $V"; exit 1; }
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "ISO=NovaOS-$V-i686.iso" >> "$GITHUB_ENV"
       - name: Construire l'ISO (Debian 12 dans un conteneur privilégié)
         run: |
-          VERSION="${{ startsWith(github.ref, 'refs/tags/') && steps.v.outputs.version || '1.0.0-dev' }}"
           docker run --rm --privileged -v "$PWD":/src -w /src -e NOVA_VERSION="$VERSION" debian:bookworm bash iso/build.sh
           sudo chown -R "$USER" dist
           ls -lh dist
+      - name: Vérifier l'ISO avant publication
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xorriso squashfs-tools
+          (cd dist && sha256sum -c "$ISO.sha256")
+          bash iso/verifier-iso.sh "dist/$ISO"
+      - name: Découper l'ISO si elle atteint 2 Gio (limite d'un fichier de Release)
+        run: |
+          cd dist
+          if [ "$(stat -c %s "$ISO")" -ge 2147483648 ]; then
+            split -b 1900M -d "$ISO" "$ISO.part"
+            # Les parties recollées doivent redonner exactement l'ISO vérifiée
+            cat "$ISO".part* | cmp - "$ISO"
+            mv "$ISO" "$RUNNER_TEMP/"
+            # Nom sans « .part » : sinon « cat …part* » le collerait dans l'ISO
+            sha256sum "$ISO".part* > "$ISO.sha256-des-parties"
+            {
+              echo "Télécharge toutes les parties dans le même dossier, puis assemble-les :"
+              echo "  Linux / macOS : cat $ISO.part* > $ISO"
+              echo "  Windows (cmd) : copy /b $(printf '%s\n' "$ISO".part* | paste -sd+) $ISO"
+              echo "Contrôle : sha256sum -c $ISO.sha256"
+            } > LISEZMOI-ISO-en-parties.txt
+          fi
+          ls -l
+          [ -z "$(find . -type f -size +2147483647c)" ] || { echo "::error::Un fichier dépasse la limite de GitHub"; exit 1; }
       - name: Publier l'ISO comme artefact
         uses: actions/upload-artifact@v4
         with:
           name: NovaOS-i686-ISO
           path: dist/*
+          if-no-files-found: error
           retention-days: 14
       - name: Publier dans la Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          fail_on_unmatched_files: true

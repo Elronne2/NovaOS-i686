@@ -1,0 +1,25 @@
+name: Appliquer maj.patch (temporaire)
+# Applique un lot de changements envoyé par le site de GitHub, après les tests de novad, puis retire le lot.
+on:
+  push:
+    branches: [main]
+    paths: ['maj.patch']
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 18 }
+      - run: git apply --index --whitespace=nowarn maj.patch
+      - run: cd novad && npm ci --no-audit --no-fund && node --test test/server.test.mjs test/netcfg.test.mjs
+      - run: |
+          git rm -q --cached maj.patch && rm maj.patch
+          git status --short | grep -v '^[AMDR]' || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Corrections des applications, du bureau, de la sécurité et des ISO"
+          git push
