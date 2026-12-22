@@ -7,7 +7,8 @@ groupadd -f -r autologin
 
 # Droits : un envoi par le site de GitHub perd le bit d'exécution, et le dépôt monté dans le conteneur
 # de construction appartient à un autre utilisateur (sudo ignore un fichier qui n'est pas à root).
-find / -xdev \( -path /proc -o -path /sys -o -path /dev \) -prune -o \
+# /live-build : dossier de construction, monté ici en lecture seule.
+find / -xdev \( -path /proc -o -path /sys -o -path /dev -o -path /live-build \) -prune -o \
   \( \( -uid +999 ! -uid +59999 \) -o \( -gid +999 ! -gid +59999 \) \) -exec chown -h root:root {} +
 chown -R root:root /opt/novaos
 chmod -R u=rwX,go=rX /opt/novaos
